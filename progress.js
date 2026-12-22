@@ -5,17 +5,16 @@ function resetProgress(){
 }
 resetProgress()
 
-function summarizeProgress(entries,tasks){
+function summarizeProgress(entries){
   const marks=entries.map(e=>e.mark)
   const grades=marks.filter(m=>m.grade!==null)
   const missed=entries.filter(e=>e.mark.attendance!=='П')
   const pending=missed.filter(e=>makeupTicket(e.lesson.id)?.status!=='Исполнено')
-  const submitted=tasks.filter(t=>data.answers.some(a=>a.tid===t.id))
   const [average,attendance]=performance(marks)
   const attended=entries.length-missed.length
   const mean=grades.length?grades.reduce((sum,m)=>sum+m.grade,0)/grades.length:null
   const rate=entries.length?100*attended/entries.length:null
-  return {entries,grades,missed,pending,attended,average,attendance,mean,rate,tasks,submitted}
+  return {entries,grades,missed,pending,attended,average,attendance,mean,rate}
 }
 function progressData(){
   const period=progressView.period
@@ -30,16 +29,15 @@ function progressData(){
     grouped.get(lesson.cid).push(item)
     entries.push(item)
   }
-  const tasks=data.tasks.filter(t=>grouped.has(t.cid)&&withinPeriod(t.due,period))
-  const subjects=courses.map(c=>({course:c,...summarizeProgress(grouped.get(c.id),tasks.filter(t=>t.cid===c.id))}))
-  return {...summarizeProgress(entries,tasks),subjects}
+  const subjects=courses.map(c=>({course:c,...summarizeProgress(grouped.get(c.id))}))
+  return {...summarizeProgress(entries),subjects}
 }
 function progressCards(s){
   const cards=[
     ['Средний балл',s.average,'Оценок за пары · '+s.grades.length,'star','marks'],
     ['Посещаемость',s.attendance,'Посещено · '+s.attended+' из '+s.entries.length,'calendar-check','attendance'],
     ['Пропуски',s.missed.length,'Без отработки · '+s.pending.length,'calendar-x','missed'],
-    ['Сдано заданий',s.submitted.length+' / '+s.tasks.length,'По сроку сдачи','notebook-pen','tasks']
+    ['Оценки',s.grades.length,'За выбранный период','list-checks','marks']
   ]
   return '<div class="progress-kpis">'+cards.map(([title,value,detail,glyph,key])=>
     `<button data-act="progressList:${key}"><span>${icon(glyph)}${title}</span><b>${value}</b><small>${detail}</small></button>`
@@ -204,8 +202,8 @@ function activateProgress(){
 function exportProgress(){
   const s=progressData()
   const rows=sortedProgress(s).map(x=>[me.name,byId(data.groups,me.gid).name,x.course.name,x.entries.length,x.average,x.attendance,x.missed.length,
-    x.pending.length,x.grades.length,...[5,4,3,2].map(v=>x.grades.filter(m=>m.grade===v).length),x.submitted.length,x.tasks.length])
-  const header=['Ученик','Группа','Дисциплина','Записей','Ср. балл','Посещение','Пропуски','Без отработки','Оценок','Пятёрки','Четвёрки','Тройки','Двойки','Сдано заданий','Всего заданий']
+    x.pending.length,x.grades.length,...[5,4,3,2].map(v=>x.grades.filter(m=>m.grade===v).length)])
+  const header=['Ученик','Группа','Дисциплина','Записей','Ср. балл','Посещение','Пропуски','Без отработки','Оценок','Пятёрки','Четвёрки','Тройки','Двойки']
   const period=$('[data-change="progressPeriod"]').selectedOptions[0].text
   downloadRows([header,...rows],'ИМСИТ-успеваемость-'+period+'-'+data.today)
 }
@@ -247,8 +245,6 @@ function progressAction(action,id){
     showProgressEntries('Посещено '+s.attended+' из '+s.entries.length,s.entries)
   }else if(id==='missed'){
     showProgressEntries('Пропуски · без отработки '+s.pending.length,s.missed)
-  }else if(id==='tasks'){
-    modal('Задания по сроку сдачи',taskList(s.tasks))
   }
   return true
 }

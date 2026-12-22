@@ -24,7 +24,7 @@ function journalLessons(){
 function journalMonthPicker(period=journalView.month,key='period'){
   const dates=data.lessons.filter(l=>l.date<=data.today).map(l=>l.date)
   if(me.role==='student'){
-    dates.push(...data.results.map(r=>r.date),...data.tasks.map(t=>t.due))
+    dates.push(...data.results.map(r=>r.date))
   }
   const months=[...new Set(dates.map(d=>d.slice(0,7)))].sort().reverse()
   const labels=months.map(m=>{
@@ -44,9 +44,8 @@ function subjectData(){
     const grades=registered.filter(x=>x.mark.grade)
     const missed=registered.filter(x=>x.mark.attendance!=='П')
     const [average,attendance]=performance(registered.map(x=>x.mark))
-    const tasks=data.tasks.filter(t=>t.cid===c.id&&selectedMonth(t.due))
     const results=data.results.filter(r=>r.cid===c.id&&selectedMonth(r.date))
-    return {c,entries,registered,grades,missed,average,attendance,tasks,results}
+    return {c,entries,registered,grades,missed,average,attendance,results}
   })
 }
 function subjectIcon(c){
@@ -141,13 +140,10 @@ function gradeBreakdown(x){
     '<button aria-pressed="'+(journalView.grade===grade)+'" data-act="gradeFilter:'+grade+'">'+label+' <span>× '+count+'</span></button>').join('')+'</div>'
 }
 function journalTabs(x){
-  const tabs=[['history','Занятия'],['grades','Оценки'],['missed','Пропуски'],['tasks','Задания'],['results','Итоги']]
+  const tabs=[['history','Занятия'],['grades','Оценки'],['missed','Пропуски'],['results','Итоги']]
   const active=journalView.tab
   let body
-  if(active==='tasks'){
-    const done=x.tasks.filter(t=>data.answers.some(a=>a.tid===t.id)).length
-    body='<small>Сдано · '+done+' из '+x.tasks.length+' по сроку сдачи</small>'+taskList(x.tasks)
-  }else if(active==='results'){
+  if(active==='results'){
     body=x.results.map(r=>'<button class="journal-row" data-act="book:'+r.term+'"><span class="journal-topic">'+r.term+' семестр · '+esc(r.kind)+'<small>'+displayDate(r.date,{day:'numeric',month:'long',year:'numeric'})+'</small></span>'+span(r.score,isPassed(r)?'green':'orange')+icon('chevron-right')+'</button>').join('')||empty('Итоги аттестации пока не внесены')
   }else{
     const grades=x.grades.filter(entry=>!journalView.grade||String(entry.mark.grade)===journalView.grade)

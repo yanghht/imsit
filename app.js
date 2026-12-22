@@ -5,11 +5,11 @@ const roleIcons=['graduation-cap','presentation','landmark','shield-check']
 const pages={
   groups:['Мои группы','users'],plan:['КТП','notebook-tabs'],hours:['Нагрузка','timer'],exam:['Аттестация','graduation-cap'],
   records:['Зачётки','book-marked'],home:['Главная','layout-dashboard'],schedule:['Расписание','calendar-days'],journal:['Журнал','book-open'],
-  tasks:['Задания','clipboard-list'],tickets:['Заявления','files'],reports:['Отчёты','chart-column'],
+  tasks:['Дисциплины','library'],news:['Новости','newspaper'],chat:['Обращения','messages-square'],reports:['Отчёты','chart-column'],
   people:['Пользователи','users'],courses:['Группы и предметы','library-big'],audit:['История действий','history'],
   profile:['Профиль','circle-user-round'],notes:['Уведомления','bell']
 }
-const menus={student:['home','profile','schedule','journal','tasks','tickets','reports'],teacher:['home','schedule','journal','groups','tasks','plan','exam','hours','reports'],dean:[],admin:['home','people','courses','audit']}
+const menus={student:['home','profile','schedule','journal','news','chat','reports'],teacher:['home','schedule','journal','groups','chat','tasks','plan','exam','hours','reports'],dean:[],admin:['home','people','courses','audit']}
 let data,me,page='home',selectedDate='',cid='',filter='',busy=false,timer
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const icon=n=>'<i data-lucide="'+n+'"></i>'
@@ -208,6 +208,7 @@ function paintTheme(name){
 function render(){
  paintTheme(data?.me?currentTheme():null)
  renderCampus()
+ connectPages()
  const tools=app.querySelector('main>header .tools')
  if(tools&&me){
   tools.insertAdjacentHTML('afterbegin',btnIcon('palette','chooseTheme','Выбрать тему'))
@@ -282,12 +283,9 @@ function dashboard(){
   if(['dean','teacher'].includes(me.role))html+='<div class="student-links">'+button('Проверить студенческий','verify','scan-line','soft')+'</div>'
   const today=data.lessons.filter(x=>x.date===data.today)
   const [avg,att]=performance(data.marks)
-  const tasks=data.tasks.filter(t=>me.role!=='student'||!data.answers.some(a=>a.tid===t.id))
-  const pending=data.tickets.filter(t=>['Подано','В работе','Назначено'].includes(t.status))
   const items=[['Пары сегодня',today.length,'calendar-days','schedule']]
-  if(me.role==='student')items.push(['Средний балл',avg,'star','journal'],['Посещаемость',att,'chart-no-axes-combined','reports'],['Задания',tasks.length,'clipboard-list','tasks'])
-  else items.push(['Дисциплины',data.courses.length,'book-open','journal'],['Посещаемость',att,'chart-no-axes-combined','reports'],['Заявления',pending.length,'files','tickets'])
-  return html+stats(items)+'<div class="columns">'+panel('Сегодня',lessonList(today),more('schedule'))+'<div>'+panel(me.role==='dean'?'Заявления':'Задания',me.role==='dean'?ticketList(pending.slice(0,4)):taskList(tasks.slice(0,4)),more(me.role==='dean'?'tickets':'tasks'))+panel('Уведомления',notesList(data.notes.slice(0,2)),more('notes'))+'</div></div>'
+  items.push(['Средний балл',avg,'star','journal'],['Посещаемость',att,'chart-no-axes-combined','reports'],['Новые сообщения',unreadCount(),'messages-square','chat'])
+  return html+stats(items)+'<div class="columns">'+panel('Сегодня',lessonList(today),more('schedule'))+'<div>'+panel('Новости ИМСИТ','<div class="feed compact"></div>',more('news'))+panel('Уведомления',notesList(data.notes.slice(0,2)),more('notes'))+'</div></div>'
 }
 const more=k=>button('Все','page:'+k,'arrow-right','link')
 function lessonList(list){
@@ -301,7 +299,6 @@ function markLabel(m){
   return span(({П:'Был',Н:'Пропуск',У:'По уваж.'})[m.attendance],m.attendance==='П'?'green':'orange')
 }
 const markOf=(l,id)=>data.marks.find(m=>m.lid===l.id&&m.student===id)
-const canMakeUp=l=>markOf(l,me.id)&&markOf(l,me.id).attendance!=='П'&&!data.tickets.some(t=>t.lid===l.id&&!['Отклонено','Отозвано'].includes(t.status))
 function openLesson(l){
   if(me.role==='teacher'&&l.date<=data.today)return teacherLesson(l)
   const c=course(l.cid)
@@ -313,12 +310,7 @@ function openLesson(l){
     if(ex?.late)html+=span('Опоздание','orange')
     if(ex?.credit)html+='<p>'+(ex.credit==='ЗЧ'?'Зачёт':'Незачёт')+'</p>'
     if(ex?.comment)html+='<div class="info"><b>Комментарий преподавателя</b><p>'+esc(ex.comment)+'</p></div>'
-    if(l.homework)html+='<div class="info"><b>Домашнее задание</b><p>'+esc(l.homework)+'</p></div>'
-    if(canMakeUp(l))html+=button('Запросить отработку','makeup:'+l.id,'send')
-    else if(m&&m.attendance!=='П'){
-      const ticket=makeupTicket(l.id)
-      if(ticket)html+=button('Отработка · '+ticket.status,'ticket:'+ticket.id,'files')
-    }
+    if(data.peers.some(p=>p.id===c.teacher))html+=button('Написать преподавателю','chat:'+c.teacher,'message-circle','soft')
     if(page!=='journal')html+=button('Статистика по предмету','subject:'+l.cid,'chart-column','soft')
   }else{
     const list=data.users.filter(x=>x.gid===c.gid&&(x.active||markOf(l,x.id)))
@@ -328,47 +320,6 @@ function openLesson(l){
     }))
   }
   modal(c.name,html)
-}
-function taskList(tasks){
-  return tasks.map(t=>{
-    const a=data.answers.find(a=>a.tid===t.id&&a.student===me.id)
-    const status=a?(a.grade?'Оценка '+a.grade:'Сдано'):(t.due<data.today?'Срок истёк':'до '+displayDate(t.due))
-    return '<button class="row" data-act="task:'+t.id+'"><span class="tile t0">'+icon('notebook-text')+'</span><div class="grow">'+esc(t.title)+'<small>'+esc(course(t.cid).name)+' · '+group(course(t.cid).gid)+'</small></div>'+span(status,a?'green':'gray')+'</button>'
-  }).join('')||empty('Заданий нет')
-}
-function openTask(t){
-  let html='<p>'+esc(course(t.cid).name)+' · до '+displayDate(t.due)+'</p><div class="info">'+esc(t.body)+'</div>'
-  const answers=data.answers.filter(a=>a.tid===t.id)
-  if(me.role==='student'&&!answers.length)html+=t.due<data.today?'<p>Срок сдачи истёк</p>':form('answer',hidden('tid',t.id)+area('Ответ','body',8000),'Сдать задание')
-  else {
-    html+='<h3>Ответы</h3>'
-    html+=answers.map(a=>'<article><b>'+studentName(a.student)+'</b><p>'+esc(a.body)+'</p>'+(a.grade?span('Оценка '+a.grade,'green')+' '+esc(a.feedback):me.role==='teacher'?form('review',hidden('tid',t.id)+hidden('student',a.student)+select('Балл','grade',[2,3,4,5].map(v=>[v,v]))+area('Комментарий','feedback',1000,false)+fReview(t,a.student),'Проверить'):span('На проверке'))+'</article>').join('')||empty('Ответов пока нет')
-  }
-  modal(t.title,html)
-}
-function tasks(){
-  return studentMaterials()+heading('Задания',me.role==='teacher'?button('Новое задание','newTask','plus'):'')+panel('По сроку сдачи',taskList(data.tasks.filter(matches)),coursesSelect())
-}
-function ticketList(list){
-  return list.map(x=>'<button class="row" data-act="ticket:'+x.id+'"><div class="grow">№ '+x.id+' · '+esc(x.type)+'<small>'+displayDate(x.created)+' · '+studentName(x.student)+'</small></div>'+span(x.status,x.status==='Исполнено'?'green':'blue')+icon('chevron-right')+'</button>').join('')||empty('Заявлений нет')
-}
-function openTicket(x){
-  const l=byId(data.lessons,x.lid)
-  let html=span(x.status)+'<p>'+studentName(x.student)+' · '+displayDate(x.created)+'</p>'
-  if(l)html+='<b>'+esc(course(l.cid).name)+' · '+displayDate(l.date)+' · '+l.time+'</b>'
-  html+='<div class="info">'+esc(x.body)+'</div>'
-  if(x.response)html+='<h3>Ответ</h3><p>'+esc(x.response)+'</p>'
-  const base=hidden('id',x.id)
-  if(me.role==='student'&&x.status==='Подано')html+=form('status',base+hidden('status','Отозвано'),'Отозвать заявление')
-  if(me.role==='dean'&&x.status==='Назначено')html+=form('status',base+hidden('status','Исполнено'),'Подтвердить отработку')
-  if(me.role==='dean'&&['Подано','В работе'].includes(x.status)){
-    const states=[...(x.status==='Подано'?['В работе']:[]),x.lid?'Назначено':'Исполнено','Отклонено']
-    html+=form('status',base+select('Решение','status',states.map(v=>[v,v]))+area(x.lid?'Комментарий, дата и место отработки':'Ответ ученику','response',1500),'Передать решение')
-  }
-  modal('№ '+x.id+' · '+x.type,html)
-}
-function tickets(){
-  return heading('Заявления',me.role==='student'?button('Новое заявление','newTicket','plus'):'')+panel('История',ticketList(data.tickets))
 }
 
 function reportRows(){
@@ -422,21 +373,18 @@ function notesList(list){
 function accountSettings(){
   return heading('Профиль')+panel(me.name,'<p>'+roles[me.role]+' · '+esc(me.login)+(me.gid?' · '+group(me.gid):'')+'</p>'+button('Выйти из системы','logout','log-out','soft'))+(data.demo&&me.id<=4?'':panel('Сменить пароль',form('password',input('Текущий пароль','current','password')+input('Новый пароль','pass','password','','minlength="10"'),'Сохранить пароль')))
 }
-const views={records:()=>deanInbox()+deanRecords(),home:dashboard,schedule,journal,tasks,tickets,reports,people,courses,profile,
+const views={records:()=>deanInbox()+deanRecords(),home:dashboard,schedule,journal,news:newsPage,chat:chatPage,reports,people,courses,profile,
   audit:()=>heading('История действий')+panel('Последние 150 записей',auditList(data.audit)),
   notes:()=>heading('Уведомления')+campusFeed()+panel('События',notesList(data.notes))}
 const groupPairs=()=>data.groups.map(g=>[g.id,g.name])
 function newRecord(action,id){
   const courses=select('Дисциплина и группа','cid',coursePairs(),cid,'required')
-  if(['newLesson','newTask'].includes(action)&&!data.courses.length)return modal('Нет дисциплин','<p>Администратор должен назначить дисциплину группе и преподавателю.</p>')
+  if(action==='newLesson'&&!data.courses.length)return modal('Нет дисциплин','<p>Администратор должен назначить дисциплину группе и преподавателю.</p>')
   switch(action){
     case 'newGroup':return modal('Новая группа',form('group',input('Название','name'),'Добавить группу'))
     case 'newCourse':return modal('Новая дисциплина',form('course',input('Название','name')+select('Группа','gid',groupPairs(),'','required')+select('Преподаватель','teacher',data.users.filter(x=>x.role==='teacher'&&x.active).map(x=>[x.id,x.name]),'','required'),'Назначить'))
     case 'newUser':return modal('Новый пользователь',form('user',input('Имя и фамилия','name')+input('Логин','login','text','','pattern="[a-zA-Z0-9._\\-]{3,40}"')+input('Пароль от 10 символов','pass','password','','minlength="10"')+select('Роль','role',Object.entries(roles),'','data-change="role"')+select('Группа','gid',groupPairs(),'','required'),'Создать'))
-    case 'newTask':return modal('Новое задание',form('task',courses+input('Название','title')+area('Условие и материалы','body',4000)+input('Срок сдачи','due','date',data.today,'min="'+data.today+'"'),'Опубликовать'))
     case 'newLesson':return modal('Добавить пару',form('lesson',scheduleCourseField()+input('Тема','topic')+select('Вид занятия','kind',['Лекция','Практика','Лабораторная','Семинар','Экзамен'].map(x=>[x,x]))+input('Дата','date','date',selectedDate)+input('Начало · длительность 90 минут','time','time',id||'08:30')+input('Аудитория','room'),'Добавить в расписание'))
-    case 'newTicket':return modal('Новое заявление',form('ticket',select('Услуга','type',['Справка об обучении','Обращение','Пересдача','Индивидуальный график'].map(x=>[x,x]))+area('Текст заявления','body')+'<small>Отработку можно запросить из карточки пропущенного занятия в журнале.</small>','Подать в деканат'))
-    case 'makeup':return modal('Запросить отработку',form('ticket',hidden('type','Отработка')+hidden('lid',id)+area('Предпочтительное время и комментарий','body'),'Подать в деканат'))
     case 'toggle':return modal('Доступ · '+byId(data.users,id).name,form('toggle',hidden('id',id)+'<p>Текущие сеансы пользователя будут завершены.</p>',byId(data.users,id).active?'Отключить доступ':'Включить доступ'))
   }
 }
@@ -458,9 +406,8 @@ async function submit(p){
       selectedDate=cid=filter=''
     }
     if(p.action==='lesson'){selectedDate=p.date;cid='';clearScheduleFilters()}
-    if(['task','facultyMaterial'].includes(p.action)){cid=String(p.cid);page='tasks';fv.tab='course'}
+    if(p.action==='facultyMaterial'){cid=String(p.cid);page='tasks';fv.tab='course'}
     if(p.action==='user')filter=''
-    if(p.action==='ticket')page='tickets'
     render()
     if(!['login','logout','seen'].includes(p.action))toast('Сохранено')
   }finally{busy=false}
@@ -517,8 +464,15 @@ document.addEventListener('click',async e=>{
       case 'logout':return await submit({action:'logout'})
       case 'menu':document.body.classList.toggle('opened');return
       case 'close':dialog.close();return
-      case 'refresh':await refresh();toast('Данные обновлены');return
+      case 'refresh':feedCache=null;await refresh();toast('Данные обновлены');return
+      case 'chat':
+        dialog.close()
+        chatPeer=Number(id)
+        page='chat'
+        return render()
       case 'page':
+        if(id==='chat')chatPeer=0
+        if(id==='news')feedCache=null
         dialog.close()
         resetFaculty()
         if(me.role==='admin')adminReset()
@@ -538,8 +492,6 @@ document.addEventListener('click',async e=>{
       case 'today':selectedDate=data.today;break
       case 'week':selectedDate=offset(selectedDate,Number(id));break
       case 'lesson':return openLesson(byId(data.lessons,id))
-      case 'ticket':return openTicket(byId(data.tickets,id))
-      case 'task':return openTask(byId(data.tasks,id))
       case 'csv':return csv()
       default:if(!progressAction(action,id)&&!journalAction(action,id)&&!scheduleAction(action,id)&&!await studentAction(action,id))return newRecord(action,id)
     }

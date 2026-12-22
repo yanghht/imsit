@@ -110,11 +110,6 @@ function seed(){
     }
   }
   run("INSERT INTO lessons(cid,date,time,room,kind,topic) VALUES(7,?,'15:40','305','Практика','Компьютерная графика')",day())
-  const tasks=[['Схема базы данных','Спроектируйте таблицы библиотеки. Перечислите поля и опишите связи.'],['Производные функций','Найдите производную функции y = 3x² + 4x и опишите решение.'],['Сортировка массива','Опишите алгоритм сортировки вставками и его сложность.'],['My future profession','Составьте рассказ о своей будущей профессии на английском языке.']]
-  tasks.forEach(([title,body],i)=>run('INSERT INTO tasks(cid,title,body,due) VALUES(?,?,?,?)',i+1,title,body,day(i+1)))
-  run("INSERT INTO tickets(student,type,body,status,created) VALUES(5,'Справка об обучении','Прошу подготовить справку по месту требования.','Подано',?)",day())
-  note(1,'Новое задание по базам данных · Схема базы данных')
-  note(3,'Поступило заявление на выдачу справки')
 }
 if(!one('SELECT id FROM users LIMIT 1'))transaction(seed)
 delete process.env.ADMIN_PASSWORD
@@ -221,6 +216,50 @@ db.exec('CREATE TABLE IF NOT EXISTS ui_theme(uid INTEGER PRIMARY KEY REFERENCES 
 const adminConsole=administration({db,one,all,run,check,valid})
 const deanOffice=office({db,one,all,run,check,valid,day,note,addUser,minutes,demo})
 const publicFields='id,name,role,gid,active'
+db.exec(`
+ CREATE TABLE IF NOT EXISTS correspondence(
+ id INTEGER PRIMARY KEY, sender INTEGER NOT NULL REFERENCES users(id),
+ recipient INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL,
+ created INTEGER NOT NULL, opened INTEGER NOT NULL DEFAULT 0);
+ CREATE INDEX IF NOT EXISTS correspondence_pair ON correspondence(sender,recipient,id);
+ CREATE INDEX IF NOT EXISTS correspondence_inbox ON correspondence(recipient,opened,sender);
+`)
+function contactsFor(u){
+ if(!['student','teacher'].includes(u.role))return []
+ const student=u.role==='student'
+ const peers=student?
+  all("SELECT DISTINCT p.id,p.name,p.gid FROM users p JOIN courses c ON c.teacher=p.id WHERE p.active=1 AND p.role='teacher' AND c.gid=?",u.gid):
+  all("SELECT DISTINCT p.id,p.name,p.gid FROM users p JOIN courses c ON c.gid=p.gid WHERE p.active=1 AND p.role='student' AND c.teacher=?",u.id)
+ const last=all(`SELECT m.id,m.body,m.sender,m.created,x.peer,x.unread FROM correspondence m JOIN
+ (SELECT CASE WHEN sender=? THEN recipient ELSE sender END peer,max(id) latest,
+ sum(CASE WHEN recipient=? AND opened=0 THEN 1 ELSE 0 END) unread FROM correspondence
+ WHERE sender=? OR recipient=? GROUP BY peer) x ON m.id=x.latest`,u.id,u.id,u.id,u.id)
+ const map=new Map(last.map(m=>[m.peer,m]))
+ return peers.map(p=>{const m=map.get(p.id);return {...p,latest:m?.id||0,preview:m?.body.slice(0,100)||'',unread:m?.unread||0}})
+ .sort((a,b)=>b.latest-a.latest||a.name.localeCompare(b.name,'ru'))
+}
+function correspondence(u,p){
+ check(['student','teacher'].includes(u.role))
+ const peers=contactsFor(u)
+ if(!p.peer&&p.action==='inbox')return {peers}
+ check(peers.some(x=>x.id===p.peer),'Собеседник недоступен')
+ const peer=p.peer
+ if(p.action==='message'){
+   valid(typeof p.body==='string'&&p.body.trim().length>0&&p.body.length<=2000,'Введите от 1 до 2000 символов')
+   run('INSERT INTO correspondence(sender,recipient,body,created) VALUES(?,?,?,?)',u.id,peer,p.body.trim(),Date.now())
+ }
+ const before=p.before||Number.MAX_SAFE_INTEGER
+ valid(Number.isSafeInteger(before)&&before>0)
+ const rows=all(`SELECT * FROM correspondence WHERE id<? AND ((sender=? AND recipient=?) OR (sender=? AND recipient=?)) ORDER BY id DESC LIMIT 61`,before,u.id,peer,peer,u.id)
+ let changed=p.action==='message'
+ if(p.read&&rows.length){
+   const count=run('UPDATE correspondence SET opened=1 WHERE recipient=? AND sender=? AND opened=0 AND id BETWEEN ? AND ?',u.id,peer,rows[Math.min(59,rows.length-1)].id,rows[0].id).changes
+   if(count)changed=true
+ }
+ return {peers:changed?contactsFor(u):peers,rows:rows.slice(0,60).reverse(),older:rows.length>60,changed}
+}
+
+
 function checkCabinetAccess(u,p){
   check(u.role!=='dean'||p.action==='setTheme','Разделы деканата отключены')
 }
@@ -238,11 +277,10 @@ function state(u){
   if(teacher)users=users.filter(x=>x.id===u.id||courses.some(c=>c.gid===x.gid))
   const mine=student?' AND student='+u.id:''
   const lessons=admin?[]:all('SELECT l.*,d.homework FROM lessons l LEFT JOIN lesson_details d ON d.lid=l.id WHERE cid IN ('+ids+') ORDER BY date,time')
-  const tasks=admin?[]:all('SELECT * FROM tasks WHERE cid IN ('+ids+') ORDER BY due')
-  const tickets=admin||teacher?[]:all('SELECT * FROM tickets WHERE 1=1'+mine+' ORDER BY id DESC')
+  const tickets=student?all("SELECT lid,status FROM tickets WHERE student=? AND lid IS NOT NULL AND status='Исполнено'",u.id):[]
   return {theme:one('SELECT name FROM ui_theme WHERE uid=?',u.id)?.name,office:deanOffice.state(u),me:{id:u.id,name:u.name,login:u.login,role:u.role,gid:u.gid,seen:u.seen},today:day(),demo,users,courses,
     groups:all('SELECT * FROM groups').filter(g=>admin||u.role==='dean'||courses.some(c=>c.gid===g.id)||g.id===u.gid),
-    lessons,tasks,tickets,bellTimes,
+    lessons,peers:contactsFor(u),tickets,bellTimes,
     faculty:teacher?JSON.parse(one('SELECT body FROM faculty_profile WHERE uid=?',u.id)?.body||'null'):null,
     hours:teacher?all('SELECT * FROM faculty_hours WHERE cid IN ('+ids+')'):[],
     materials:teacher||student?all('SELECT * FROM faculty_material WHERE cid IN ('+ids+') ORDER BY id DESC'):[],
@@ -257,8 +295,7 @@ function state(u){
     prefs:student?one('SELECT accent,goal FROM preferences WHERE student=?',u.id)||{accent:'sea',goal:90}:null,
     results:student||u.role==='dean'?all('SELECT * FROM results WHERE 1=1'+mine+' ORDER BY term DESC,date DESC,id DESC'):[],
     marks:admin?[]:all('SELECT * FROM marks WHERE lid IN (SELECT id FROM lessons WHERE cid IN ('+ids+'))'+mine),
-    answers:admin?[]:all('SELECT * FROM answers WHERE tid IN (SELECT id FROM tasks WHERE cid IN ('+ids+'))'+mine),
-    notes:all('SELECT * FROM notes WHERE uid=? ORDER BY id DESC LIMIT 60',u.id),
+    notes:all("SELECT * FROM notes WHERE uid=? AND body NOT LIKE 'Новое задание%' AND body NOT LIKE 'Задание проверено%' AND body NOT LIKE 'Ответ на задание%' AND body NOT LIKE 'Заявление №%' ORDER BY id DESC LIMIT 60",u.id),
     admin:admin?adminConsole.state(u):undefined,audit:[]}
 }
 function valid(value,message='Проверьте заполнение полей'){
@@ -538,81 +575,13 @@ function change(u,p){
       run('UPDATE lessons SET closed=?,version=version+1 WHERE id=?',Number(count>0&&filled===count),l.id)
       break
     }
-    case 'task':{
-      allow('teacher')
-      const c=course(id('cid'))
-      valid(date('due')>=day(),'Срок сдачи уже прошёл')
-      run('INSERT INTO tasks(cid,title,body,due) VALUES(?,?,?,?)',c.id,field('title'),field('body',4000),date('due'))
-      for(const x of students(c.gid))note(x.id,'Новое задание · '+field('title'))
-      audit('Создано задание',field('title'))
-      break
-    }
-    case 'answer':
-    case 'review':{
-      const task=one('SELECT * FROM tasks WHERE id=?',id('tid'))
-      check(task)
-      const c=course(task.cid)
-      if(p.action==='answer'){
-        allow('student')
-        valid(task.due>=day(),'Срок сдачи истёк')
-        run('INSERT INTO answers(tid,student,body) VALUES(?,?,?)',task.id,u.id,field('body',8000))
-        note(c.teacher,'Ответ на задание · '+task.title)
-      }else{
-        allow('teacher')
-        valid(run('UPDATE answers SET grade=?,feedback=? WHERE tid=? AND student=? AND grade IS NULL',grade(p.grade),p.feedback?field('feedback',1000):'',task.id,id('student')).changes===1,'Ответ уже проверен или не найден')
-        if(p.transfer){
-          const [lid,version]=field('transfer').split('-').map(Number)
-          const sid=id('student')
-          check(one('SELECT id FROM lessons WHERE id=? AND cid=?',lid,c.id))
-          const m=one('SELECT * FROM marks WHERE lid=? AND student=?',lid,sid)
-          const ex=one('SELECT * FROM journal_extra WHERE lid=? AND student=?',lid,sid)
-          valid(m?.attendance==='П'&&!m.grade&&!ex?.credit,'В журнале нет свободной отметки')
-          change(u,{action:'journal',lid,version,rows:[{student:sid,attendance:ex?.late?'ОП':'П',grade:p.grade,comment:ex?.comment||'',shared:!!ex?.shared}]})
-        }
-        note(id('student'),'Задание проверено · '+task.title+' · '+p.grade)
-        audit('Проверена работа','Задание № '+task.id+' · учащийся № '+id('student')+' · '+p.grade)
-      }
-      break
-    }
-    case 'ticket':{
-      allow('student')
-      const type=field('type')
-      valid(['Справка об обучении','Отработка','Обращение','Пересдача','Индивидуальный график'].includes(type))
-      const lid=type==='Отработка'?id('lid'):null
-      if(lid){
-        check(one("SELECT lid FROM marks WHERE student=? AND lid=? AND attendance!='П'",u.id,lid))
-        valid(!one("SELECT id FROM tickets WHERE lid=? AND student=? AND status NOT IN ('Отклонено','Отозвано')",lid,u.id),'Заявление уже зарегистрировано')
-      }
-      run("INSERT INTO tickets(student,lid,type,body,status,created) VALUES(?,?,?,?,'Подано',?)",u.id,lid,type,field('body',3000),day())
-      for(const x of all("SELECT id FROM users WHERE role='dean'"))note(x.id,'Новое заявление · '+type)
-      audit('Заявление подано',type)
-      break
-    }
-    case 'status':{
-      const x=one('SELECT * FROM tickets WHERE id=?',id('id'))
-      check(x)
-      const next=field('status')
-      let reply=x.response
-      if(u.role==='student')check(x.student===u.id&&x.status==='Подано'&&next==='Отозвано')
-      else if(x.status==='Назначено'){
-        allow('dean')
-        check(x.lid&&next==='Исполнено')
-        reply+=' · Подтверждено деканатом '+day()
-      }else{
-        allow('dean')
-        check(['Подано','В работе'].includes(x.status)&&['Отклонено',x.lid?'Назначено':'Исполнено',...(x.status==='Подано'?['В работе']:[])].includes(next))
-        reply=field('response',1500)
-      }
-      run('UPDATE tickets SET status=?,response=? WHERE id=?',next,reply,x.id)
-      note(x.student,'Заявление № '+x.id+' · '+next)
-      audit('Статус заявления','№ '+x.id+' · '+next)
-      break
-    }
     default:valid(false)
   }
 }
 
 const assets={
+  '/connect.js':['connect.js','text/javascript; charset=utf-8'],
+  '/connect.css':['connect.css','text/css; charset=utf-8'],
   '/themes.css':['themes.css','text/css; charset=utf-8'],
   '/admin.js':['admin.js','text/javascript; charset=utf-8'],
   '/admin.css':['admin.css','text/css; charset=utf-8'],
@@ -647,7 +616,7 @@ const failures=new Map()
 http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://imsit.ru; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
   const send=(data,status=200)=>{
     res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'})
     res.end(JSON.stringify(data))
@@ -702,6 +671,7 @@ http.createServer(async(req,res)=>{
     if(p.action!=='state'){
       check(p.actor===u.id,'Учётная запись изменилась. Обновите страницу.')
       checkCabinetAccess(u,p)
+      if(['inbox','message'].includes(p.action))return send(correspondence(u,p))
       if(['scheduleDirectory','scheduleDay'].includes(p.action))return send(scheduleLookup(u,p))
       if(['issueCode','verifyCode'].includes(p.action))return send(cardAction(u,p))
       if(p.action==='oDownload')return send(deanOffice.attachment(u,p.id))

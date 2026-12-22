@@ -12,7 +12,6 @@ const flessons=c=>data.lessons.filter(l=>!c||l.cid===c.id)
 const fgroups=()=>data.groups.filter(g=>fcourses(g.id).length)
 const fselect=(name,label,pairs,current)=>select('',name,pairs,current,'aria-label="'+label+'" data-fselect="'+name+'"')
 const fcoursePick=(c,all=false)=>fselect('subject','Дисциплина и группа',[...(all?[['','Все дисциплины']]:[]),...coursePairs()],c?.id||'')
-const fpending=()=>data.answers.filter(a=>!a.grade)
 const fdate=d=>displayDate(d,{weekday:'short',day:'numeric',month:'short'})
 const fshort=d=>displayDate(d,{day:'numeric',month:'short'})
 const fcount=(value,caption)=>'<span><b>'+value+'</b><small>'+caption+'</small></span>'
@@ -63,11 +62,11 @@ function facultyHome(){
   const date=fv.day||data.today
   const monday=offset(date,-((new Date(date+'T12:00').getDay()+6)%7))
   const dayList=data.lessons.filter(l=>l.date===date)
-  const pending=fpending().length
+  const pending=unreadCount()
   const unfinished=data.lessons.filter(l=>!l.closed&&l.date<=data.today)
   const soon=data.lessons.find(l=>l.date>data.today)
   const stats=fsummary(data.courses)
-  const items=[['users','Группы',fgroups().length,'groups'],['timer','Проведено часов',stats.done*2,'hours'],['notebook-pen','На проверке',pending,'tasks'],['chart-no-axes-combined','Посещаемость',stats.att,'reports']]
+  const items=[['users','Группы',fgroups().length,'groups'],['timer','Проведено часов',stats.done*2,'hours'],['messages-square','Новые сообщения',pending,'chat'],['chart-no-axes-combined','Посещаемость',stats.att,'reports']]
   const week=Array.from({length:7},(_,i)=>{
     const d=offset(monday,i)
     return '<button class="'+(date===d?'chosen':'')+'" data-act="faculty:date_'+d+'">'+displayDate(d,{weekday:'short'})+'<b>'+Number(d.slice(8))+'</b><i class="'+(data.lessons.some(l=>l.date===d)?'dot':'')+'"></i></button>'
@@ -79,14 +78,14 @@ function facultyHome(){
       <p class="f-live" aria-live="off"></p>
       ${button('Открыть журнал','page:journal','book-open','f-light')}${button('Расписание','page:schedule','calendar-days','f-glass')}
     </div></div>
-    <div class="f-kpis">${items.map(([i,t,v,k],n)=>'<button data-act="'+(k==='tasks'&&pending?'faculty:queue':'page:'+k)+'"><i class="dj-tone'+[3,4,1,2][n]+'">'+icon(i)+'</i>'+fcount(v,t)+'</button>').join('')}</div>
+    <div class="f-kpis">${items.map(([i,t,v,k],n)=>'<button data-act="'+('page:'+k)+'"><i class="dj-tone'+[3,4,1,2][n]+'">'+icon(i)+'</i>'+fcount(v,t)+'</button>').join('')}</div>
     <div class="f-columns"><section>
       <div class="between"><h2>${date===data.today?'Сегодня':fdate(date)}</h2><div class="f-flex">${ficon('chevron-left','back','Предыдущая неделя')}${fbtn(date===data.today?fshort(date):'Сегодня','today')}${ficon('chevron-right','next','Следующая неделя')}</div></div>
       <div class="f-week">${week}</div>
       ${dayList.map(l=>`<button class="f-event" data-act="lesson:${l.id}"><span>${l.time}<small>${endTime(l.time)}</small></span><i class="f-pin-${typeColor(l.kind)}"></i><span>${esc(course(l.cid).name)}<small>${group(course(l.cid).gid)} · ${esc(l.kind)} · ауд. ${esc(l.room)}</small></span>${icon('chevron-right')}</button>`).join('')||'<div class="f-rest">'+icon('coffee')+'<b>На этот день пар нет</b>'+(soon&&date===data.today?fbtn('Ближайшая · '+fdate(soon.date),'date_'+soon.date):'')+'</div>'}
     </section><div>
-      ${panel('Требуют внимания',fbtn('Работы на проверке · '+pending,'queue','inbox','row')+fbtn('Незаполненные пары · '+unfinished.length,'unfinished','notebook-pen','row')+fbtn('Ведомости на доработке · '+data.sheets.filter(x=>x.status==='Возвращена').length,'returned','file-check','row'))}
-      ${panel('Быстрые действия','<div class="f-flex">'+button('Задание','newTask','plus','soft')+fbtn('Материал','material','library')+button('КТП','page:plan','notebook-tabs','soft')+'</div>')}
+      ${panel('Требуют внимания',button('Обращения','page:chat','messages-square','row')+fbtn('Незаполненные пары · '+unfinished.length,'unfinished','notebook-pen','row')+fbtn('Ведомости на доработке · '+data.sheets.filter(x=>x.status==='Возвращена').length,'returned','file-check','row'))}
+      ${panel('Быстрые действия','<div class="f-flex">'+fbtn('Материал','material','library')+button('КТП','page:plan','notebook-tabs','soft')+'</div>')}
     </div></div></div>`
 }
 function fLive(){
@@ -128,22 +127,16 @@ function studentMaterials(){
 }
 function facultyCourses(){
   const c=course(cid)
-  const queue=fv.tab==='queue'
-  const tasks=data.tasks.filter(t=>queue?fpending().some(a=>a.tid===t.id):!c||t.cid===c.id)
-  const top=heading('Дисциплины','<div class="f-flex">'+fbtn('На проверке · '+fpending().length,'queue','inbox')+button('Задание','newTask','plus')+'</div>')
+  const top=heading('Дисциплины')
   const cards=data.courses.map((c,i)=>{
-    const t=data.tasks.filter(x=>x.cid===c.id)
     return `<button class="f-book book${i%4}" data-act="faculty:course_${c.id}">
       <span>${icon(['database','code-xml','network','monitor','book-open'][i%5])}${group(c.gid)}</span><strong>${esc(c.name)}</strong>
-      <span>Материалы · ${data.materials.filter(x=>x.cid===c.id).length} &nbsp; Задания · ${t.length} ${icon('arrow-up-right')}</span></button>`
+      <span>Материалы · ${data.materials.filter(x=>x.cid===c.id).length}  ${icon('arrow-up-right')}</span></button>`
   }).join('')
-  return '<div class="fw">'+top+(!c&&!queue?'<div class="f-books">'+(cards||empty('Дисциплины ещё не назначены'))+'</div>':
-    '<div class="between">'+fbtn('Все дисциплины','courses','arrow-left')+(queue?'':fcoursePick(c))+'</div>')+
+  return '<div class="fw">'+top+(!c?'<div class="f-books">'+(cards||empty('Дисциплины ещё не назначены'))+'</div>':
+    '<div class="between">'+fbtn('Все дисциплины','courses','arrow-left')+fcoursePick(c)+'</div>')+
     (c?panel('Материалы · '+c.name,fMaterials(data.materials.filter(m=>m.cid===c.id)),fbtn('Добавить','material','plus')):'')+
-    panel(queue?'Работы на проверке':'Задания',tasks.map(t=>{
-      const answers=data.answers.filter(a=>a.tid===t.id)
-      return '<button class="row" data-act="task:'+t.id+'">'+icon('notebook-pen')+'<span class="grow">'+esc(t.title)+'<small>'+esc(course(t.cid).name)+' · '+group(course(t.cid).gid)+' · до '+displayDate(t.due)+'</small></span>'+span('Проверить · '+answers.filter(a=>!a.grade).length,'blue')+'</button>'
-    }).join('')||empty(queue?'Все работы проверены':'Пока нет заданий'))+'</div>'
+    '</div>'
 }
 function facultyHours(){
   const rows=data.courses.map(c=>({c,...hoursOf(c)}))
@@ -307,7 +300,7 @@ function facultyAction(id){
     }
     case 'tags':cid=String(fcourses(byId(data.users,num).gid)[0].id);return tagEditor(num)
     case 'journal':resetJournal();page='journal';cid=n;break
-    case 'queue':case 'courses':case 'course':page='tasks';cid=n||'';fv.tab=action;break
+    case 'courses':case 'course':page='tasks';cid=n||'';fv.tab=action;break
     case 'copy':{
       const m=byId(data.materials,num)
       const choices=coursePairs().filter(([key])=>key!==m.cid)
@@ -338,14 +331,6 @@ function facultyAction(id){
   window.scrollTo(0,0)
 }
 
-function fReview(t,sid){
-  const lessons=flessons(course(t.cid)).filter(l=>{
-    const m=markOf(l,sid)
-    return l.date<=data.today&&m?.attendance==='П'&&!m.grade&&!extraFor(l.id,sid)?.credit
-  })
-  return select('Перенести оценку в журнал','transfer',[['','Только проверить работу'],...lessons.map(l=>[l.id+'-'+l.version,displayDate(l.date)+' · '+l.time+' · '+l.topic])])+
-    '<small>Для переноса доступны занятия с присутствием и без оценки.</small>'
-}
 
 function fTrend(r){
   const days=[...new Set(r.lessons.filter(l=>r.marks.some(m=>m.lid===l.id&&m.grade)).map(l=>l.date))].slice(-12)

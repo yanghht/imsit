@@ -72,6 +72,11 @@ const previewReady=(async()=>{
      check(current&&p.actor===current.id)
      const u=current
      checkCabinetAccess(u,p)
+     if(['inbox','message'].includes(p.action)){
+       const result=correspondence(u,p)
+       if(result.changed)await save()
+       return result
+     }
      if(['scheduleDay','scheduleDirectory'].includes(p.action))return scheduleLookup(u,p)
      if(['verifyCode','issueCode'].includes(p.action))return cardAction(u,p)
      if(p.action==='oDownload')return deanOffice.attachment(u,p.id)

@@ -33,10 +33,9 @@ function profile(){
     ['graduation-cap','Первая сессия','Сдать первую дисциплину',passed.length>0],
     ['star','На отлично','Получить пятёрку за экзамен',passed.some(r=>r.score==='5'&&r.kind==='Экзамен')],
     ['calendar-check','В ритме','Посетить не менее 90% из 10 и более занятий',rate>=90&&data.marks.length>=10],
-    ['notebook-pen','Первый ответ','Сдать задание в кабинете',data.answers.length>0],
+    ['messages-square','На связи','Начать диалог с преподавателем',data.peers.some(p=>p.latest)],
     ['award','Полный комплект','Сдать 10 дисциплин',passed.length>=10]
   ]
-  const nextTask=data.tasks.find(t=>!data.answers.some(a=>a.tid===t.id)&&t.due>=data.today)
   return `<div class="student-profile ${data.prefs.accent}">
     <div class="identity">
       <div class="portrait">${initials(me.name)}</div>
@@ -75,9 +74,9 @@ function profile(){
       </div>
       <div>
         ${panel('На контроле',profileLink('calendar-clock','Пропуски без отработки','Открыто · '+open.length,'missed')+
-          profileLink('clipboard-list','Ближайшее задание',nextTask?nextTask.title+' · '+displayDate(nextTask.due):'Нет ближайших сроков',nextTask?'task:'+nextTask.id:'page:tasks')+
-          profileLink('files','Мои заявления','В обработке · '+data.tickets.filter(t=>['Подано','В работе','Назначено'].includes(t.status)).length,'page:tickets'))}
-        ${panel('Быстрые действия',profileLink('file-plus-2','Заказать справку','Об обучении в колледже','certificate')+
+          profileLink('newspaper','Новости ИМСИТ','Публикации академии','page:news')+
+          profileLink('messages-square','Обращения','Непрочитанных · '+unreadCount(),'page:chat'))}
+        ${panel('Быстрые действия',profileLink('library','Учебные материалы','По дисциплинам','materials')+
           profileLink('calendar-plus','Календарь занятий','Скачать расписание на 7 дней','calendarFile')+
           profileLink('settings-2','Учётная запись',me.login,'account'))}
       </div>
@@ -98,8 +97,7 @@ function attendanceTrend(){
 function missed(){
   const rows=studentProgress().open.map(m=>byId(data.lessons,m.lid)).filter(Boolean).reverse()
   modal('Пропуски без отработки',rows.map(l=>{
-    const t=data.tickets.find(t=>t.lid===l.id&&!['Отклонено','Отозвано'].includes(t.status))
-    return profileLink('calendar-days',course(l.cid).name,displayDate(l.date)+' · '+(t?t.status:'Открыть занятие'),t?'ticket:'+t.id:'lesson:'+l.id)
+    return profileLink('calendar-days',course(l.cid).name,displayDate(l.date)+' · Открыть занятие','lesson:'+l.id)
   }).join('')||empty('Все пропуски закрыты'))
 }
 function preferences(){
@@ -250,7 +248,7 @@ async function studentAction(action,id){
     case 'printBook':window.print();break
     case 'preferences':preferences();break
     case 'calendarFile':calendarFile();break
-    case 'certificate':modal('Справка об обучении',form('ticket',hidden('type','Справка об обучении')+area('Куда нужна справка и сколько экземпляров','body'),'Подать в деканат'));break
+    case 'materials':modal('Учебные материалы',fMaterials(data.materials));break
     case 'missed':missed();break
     case 'account':modal('Учётная запись',accountSettings());break
     case 'dayView':resetSchedule('day');selectedDate=id;cid='';page='schedule';render();window.scrollTo(0,0);break
