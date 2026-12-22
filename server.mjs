@@ -1,3 +1,4 @@
+import {newsCovers} from './news.mjs'
 import {administration} from './admin.mjs'
 import {office} from './office.mjs'
 import http from 'node:http'
@@ -616,13 +617,14 @@ const failures=new Map()
 http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Content-Type-Options','nosniff')
-  res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://imsit.ru; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+  res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' https://imsit.ru; img-src 'self' data: https://imsit.ru; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
   const send=(data,status=200)=>{
     res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'})
     res.end(JSON.stringify(data))
   }
   try{
     check(['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host))
+    if(req.method==='GET'&&req.url==='/news-covers')return send(await newsCovers())
     if(req.method==='GET'&&Object.hasOwn(assets,req.url)){
       const [path,type]=assets[req.url]
       res.setHeader('Content-Type',type)

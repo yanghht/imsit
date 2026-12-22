@@ -1,7 +1,7 @@
 // Official WordPress category 1 is the /news/ archive.
 const newsURL='https://imsit.ru/news/'
 const newsAPI='https://imsit.ru/wp-json/wp/v2/posts?categories=1&per_page=12&_fields=id,date,title,link'
-const archiveNews=[{"date":"2026-12-21T19:58:00","title":{"rendered":"Скажи наркотикам «НЕТ»"},"link":"https://imsit.ru/news/skazhi-narkotikam-net-2/"},{"date":"2026-12-21T19:57:00","title":{"rendered":"Профилактика вредных зависимостей в молодежной среде"},"link":"https://imsit.ru/news/profilaktika-vrednyh-zavisimostej-v-molodezhnoj-srede-4/"},{"date":"2026-12-21T19:55:00","title":{"rendered":"Предновогодняя встреча Студенческого совета Краснодара"},"link":"https://imsit.ru/news/prednovogodnyaya-vstrecha-studencheskogo-soveta-krasnodara/"},{"date":"2026-12-21T19:54:00","title":{"rendered":"Поезд Победы"},"link":"https://imsit.ru/news/poezd-pobedy/"},{"date":"2026-12-21T19:52:00","title":{"rendered":"От Героев Великой Отечественной войны к Героям нашего времени. Диалог поколений"},"link":"https://imsit.ru/news/ot-geroev-velikoj-otechestvennoj-vojny-k-geroyam-nashego-vremeni-dialog-pokolenij/"},{"date":"2026-12-21T19:51:00","title":{"rendered":"О законопослушном поведении во время зимних каникул"},"link":"https://imsit.ru/news/o-zakonoposlushnom-povedenii-vo-vremya-zimnih-kanikul/"},{"date":"2026-12-21T19:50:00","title":{"rendered":"На краевом форуме добровольцев"},"link":"https://imsit.ru/news/na-kraevom-forume-dobrovolczev/"},{"date":"2026-12-21T19:45:00","title":{"rendered":"Мой регион"},"link":"https://imsit.ru/news/moj-region/"},{"date":"2026-12-21T19:38:00","title":{"rendered":"День памяти погибших в вооруженном конфликте в Чеченской Республике"},"link":"https://imsit.ru/news/den-pamyati-pogibshih-v-vooruzhennom-konflikte-v-chechenskoj-respublike/"},{"date":"2026-12-21T19:36:00","title":{"rendered":"Безопасный интернет"},"link":"https://imsit.ru/news/bezopasnyj-internet/"},{"date":"2026-12-21T19:30:00","title":{"rendered":"«Галерея юбиляров» в Информационно-библитечном центре"},"link":"https://imsit.ru/news/galereya-yubilyarov-v-informaczionno-biblitechnom-czentre/"},{"date":"2026-12-18T15:29:56","title":{"rendered":"БИТВа ученых!"},"link":"https://imsit.ru/news/bitva-uchenyh/"}]
+const archiveNews=[{"date":"2026-12-21T19:58:00","title":{"rendered":"Скажи наркотикам «НЕТ»"},"link":"https://imsit.ru/news/skazhi-narkotikam-net-2/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-47.jpg"},{"date":"2026-12-21T19:57:00","title":{"rendered":"Профилактика вредных зависимостей в молодежной среде"},"link":"https://imsit.ru/news/profilaktika-vrednyh-zavisimostej-v-molodezhnoj-srede-4/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-46.jpg"},{"date":"2026-12-21T19:55:00","title":{"rendered":"Предновогодняя встреча Студенческого совета Краснодара"},"link":"https://imsit.ru/news/prednovogodnyaya-vstrecha-studencheskogo-soveta-krasnodara/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-45.jpg"},{"date":"2026-12-21T19:54:00","title":{"rendered":"Поезд Победы"},"link":"https://imsit.ru/news/poezd-pobedy/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titiul.jpg"},{"date":"2026-12-21T19:52:00","title":{"rendered":"От Героев Великой Отечественной войны к Героям нашего времени. Диалог поколений"},"link":"https://imsit.ru/news/ot-geroev-velikoj-otechestvennoj-vojny-k-geroyam-nashego-vremeni-dialog-pokolenij/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-44.jpg"},{"date":"2026-12-21T19:51:00","title":{"rendered":"О законопослушном поведении во время зимних каникул"},"link":"https://imsit.ru/news/o-zakonoposlushnom-povedenii-vo-vremya-zimnih-kanikul/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-43.jpg"},{"date":"2026-12-21T19:50:00","title":{"rendered":"На краевом форуме добровольцев"},"link":"https://imsit.ru/news/na-kraevom-forume-dobrovolczev/","cover":"https://imsit.ru/wp-content/uploads/2026/12/tiitul.jpg"},{"date":"2026-12-21T19:45:00","title":{"rendered":"Мой регион"},"link":"https://imsit.ru/news/moj-region/","cover":"https://imsit.ru/wp-content/uploads/2026/12/89dcff60-9318-47c4-96f1-74c5906b986e.jpg"},{"date":"2026-12-21T19:38:00","title":{"rendered":"День памяти погибших в вооруженном конфликте в Чеченской Республике"},"link":"https://imsit.ru/news/den-pamyati-pogibshih-v-vooruzhennom-konflikte-v-chechenskoj-respublike/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-42.jpg"},{"date":"2026-12-21T19:36:00","title":{"rendered":"Безопасный интернет"},"link":"https://imsit.ru/news/bezopasnyj-internet/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-41.jpg"},{"date":"2026-12-21T19:30:00","title":{"rendered":"«Галерея юбиляров» в Информационно-библитечном центре"},"link":"https://imsit.ru/news/galereya-yubilyarov-v-informaczionno-biblitechnom-czentre/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-40.jpg"},{"date":"2026-12-18T15:29:56","title":{"rendered":"БИТВа ученых!"},"link":"https://imsit.ru/news/bitva-uchenyh/","cover":"https://imsit.ru/wp-content/uploads/2026/12/218baa87-415f-45df-8f02-331cb7eca397.jpg"}]
 let feedCache,feedJob
 function newsPage(){
  return '<div class="between"><h1>Новости</h1><a class="source" href="'+newsURL+'" target="_blank" rel="noopener noreferrer">Сайт ИМСИТ ↗</a></div><div class="feed" aria-live="polite"></div>'
@@ -11,9 +11,40 @@ function cleanNews(rows){
  return rows.filter(x=>x.title?.rendered&&/^https:\/\/imsit\.ru\/news\/[^/?#]+\/?$/.test(x.link)&&/^\d{4}-\d\d-\d\d/.test(x.date))
  .map(x=>{
    decoder.innerHTML=x.title.rendered.replace(/<[^>]*>/g,'').replaceAll('<','&lt;')
-   return {title:decoder.value,url:x.link,date:x.date.slice(0,10)}
+   return {id:x.id,cover:newsImage(archiveNews.find(n=>n.link===x.link)?.cover),title:decoder.value,url:x.link,date:x.date.slice(0,10)}
  })
 }
+function newsImage(url){
+ return typeof url==='string'&&/^https:\/\/imsit\.ru\/wp-content\/uploads\/[^?#]+?\.(?:png|webp|gif|jpe?g|avif)$/i.test(url)?url:''
+}
+async function newsPhotos(list){
+ const ids=list.map(n=>n.id).filter(Number.isSafeInteger)
+ if(!ids.length)return list
+ const api='https://imsit.ru/wp-json/wp/v2/media?per_page=100&media_type=image&_fields=post,source_url,media_details&parent='+ids.join(',')
+ const [media,covers]=await Promise.all([
+   fetch(api,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7000)})
+    .then(r=>r.ok?r.json():[]).catch(()=>[]),
+   window.imsitPreview?{}:fetch('/news-covers',{credentials:'omit',signal:AbortSignal.timeout(7000)}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+ ])
+ for(const n of list){
+  const files=Array.isArray(media)?media.filter(m=>m.post===n.id&&newsImage(m.source_url)):[]
+  const cover=newsImage(covers[n.url])||n.cover
+  const image=files.find(m=>m.source_url===cover)||(!cover&&(files.find(m=>/\/ti+tu?i?ul(?:[.-]|$)/i.test(m.source_url))||files[0]))
+  const sizes=image?.media_details?.sizes
+  n.cover=cover||newsImage(image?.source_url)
+  n.preview=newsImage(sizes?.medium_large?.source_url)||n.cover
+  n.thumb=newsImage(sizes?.medium?.source_url)||n.preview
+ }
+ return list
+}
+function photoCard(n,compact,i){
+ const url=newsImage(compact?n.thumb:n.preview)||newsImage(n.cover)
+ const img=url?'<img alt="" referrerpolicy="no-referrer" decoding="async" loading="'+(i<3?'eager':'lazy')+'" src="'+esc(url)+'">':''
+ return '<a target="_blank" rel="noopener noreferrer" href="'+esc(n.url)+'">'+
+   '<span class="news-photo">'+img+'</span><span class="news-caption"><time>'+displayDate(n.date,{day:'numeric',month:'long',year:'numeric'})+'</time><strong>'+esc(n.title)+'</strong></span>'+icon('arrow-up-right')+'</a>'
+}
+
+
 async function loadNews(){
  const block=$('.feed')
  if(!block)return
@@ -22,8 +53,12 @@ async function loadNews(){
   if(!block.isConnected)return
   const rows=list.slice(0,compact?3:12)
   block.innerHTML=(offline?'<small>Показана сохранённая лента. <button class="link retry">Повторить</button></small>':'')+
-   rows.map((n,i)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(n.url)+'">'+
-    '<time>'+displayDate(n.date,{day:'numeric',month:'long',year:'numeric'})+'</time><strong>'+esc(n.title)+'</strong>'+icon('arrow-up-right')+'</a>').join('')
+   rows.map((n,i)=>photoCard(n,compact,i)).join('')
+  block.querySelectorAll('.news-photo img').forEach(img=>{
+   const fallback=()=>img.remove()
+   img.onerror=fallback
+   if(img.complete&&!img.naturalWidth)fallback()
+  })
   if(offline)block.querySelector('.retry').onclick=loadNews
   icons()
  }
@@ -31,7 +66,7 @@ async function loadNews(){
  block.innerHTML='<small>Загружаем новости ИМСИТ…</small>'
  try{
   if(!feedJob)feedJob=fetch(newsAPI,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)})
-   .then(r=>{if(!r.ok)throw Error();return r.json()}).then(cleanNews).then(list=>{
+   .then(r=>{if(!r.ok)throw Error();return r.json()}).then(cleanNews).then(newsPhotos).then(list=>{
     if(!list.length)throw Error()
     feedCache={list,at:Date.now()}
     try{localStorage.setItem('imsit.news.v1',JSON.stringify(list))}catch{}
