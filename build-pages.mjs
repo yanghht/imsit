@@ -13,7 +13,8 @@ writeFileSync('preview.js',read('preview-template.js').replace('/* INSERT DOMAIN
 writeFileSync('index.html',read('local.html').replaceAll('href="/','href="').replaceAll('src="/','src="')
  .replace('src="connect.js"','src="connect.js?v=photos2"')
  .replace('href="connect.css"','href="connect.css?v=photos2"')
+ .replace('src="schedule.js"','src="schedule.js?v=groups1"')
  .replace('<title>Цифровой кабинет ИМСИТ</title>','<title>Цифровой кабинет ИМСИТ · Демо</title>')
- .replace('<script defer src="app.js">','<script defer src="sql-wasm.js"></script><script defer src="preview.js"></script><script defer src="app.js">')
+ .replace('<script defer src="app.js">','<script defer src="sql-wasm.js"></script><script defer src="preview.js?v=groups1"></script><script defer src="app.js">')
  .replace('<div id="app"></div>','<div id="app"><p style="padding:2rem">ИМСИТ · Загрузка демоверсии…</p></div>'))
 

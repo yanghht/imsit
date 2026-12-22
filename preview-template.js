@@ -8,7 +8,7 @@ function previewLogin(){
 }
 const previewReady=(async()=>{
  const SQL=await initSqlJs({locateFile:n=>new URL(n,document.baseURI).href})
- const demo=true
+ const demo=true, demoProfile=null
  const key='imsit-cabinet-demo-v1'
  let storage,bytes
  try{

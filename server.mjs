@@ -4,7 +4,7 @@ import {office} from './office.mjs'
 import http from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { randomInt, randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
-import { readFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, mkdirSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
@@ -21,6 +21,9 @@ const digest = s=>createHash('sha256').update(s).digest('hex')
 function password(s, salt=token()){
   return salt+':'+scryptSync(s,salt,64).toString('hex')
 }
+// Только для локального демосервера. Файл data/ не входит в сборку Pages.
+const demoProfile=demo&&existsSync('data/demo-profile.json')
+  ? JSON.parse(readFileSync('data/demo-profile.json','utf8')) : null
 function check(condition,message='Нет доступа',status=403){
   if(!condition) throw Object.assign(new Error(message),{status})
 }
@@ -86,14 +89,29 @@ function addUser(login,name,role,gid,pass){
 function note(uid,body){
   run('INSERT INTO notes(uid,body,created) VALUES(?,?,?)',uid,body,day())
 }
+// Шифры из графика ФЭП и программ конференций ИМСИТ (см. GROUPS.md).
+const collegeGroups=[
+  '25-СПО-ИСИП-01','25-СПО-ИСИП-03','23-СПО-ИСИП-06',
+  '23-СПО-ДН-02','23-СПО-Дн-03','25-СПО-ТИК-01',
+  '25-СПО-ПД-01','25-СПО-ПД-02','25-СПО-ПД-03','25-СПО-ПД-04','25-СПО-ПД-05',
+  '24-СПО-ПД-01','24-СПО-ПД-02','24-СПО-ПД-03','24-СПО-ПД-04','24-СПО-ПД-05',
+  '25-СПО-Ф-01','25-СПО-Ф-02','24-СПО-Ф-01','24-СПО-Ф-02',
+  '25-СПО-ЭБУ-01','24-СПО-ЭБУ-01',
+  '25-СПО-ОДЛ-01','25-СПО-ОДЛ-02','25-СПО-ОДЛ-03','25-СПО-ОДЛ-04','24-СПО-ОДЛ-01',
+  '25-СПО-Ю-01','25-СПО-Ю-02','25-СПО-Ю-03',
+  '25-СПО-БД-01','25-СПО-БД-02','24-СПО-БД-01'
+]
+const sampleName=demoProfile?.name||'Студент ИМСИТ'
+const sampleGroup=demoProfile?.group||collegeGroups[0]
+const designGroup='23-СПО-Дн-03'
 function seed(){
   if(!demo){
     check(process.env.ADMIN_PASSWORD?.length>=10,'Задайте ADMIN_PASSWORD от 10 символов при первом запуске')
     addUser('admin','Администратор','admin',null,process.env.ADMIN_PASSWORD)
     return
   }
-  run("INSERT INTO groups VALUES (1,'ИС-21'),(2,'РК-12')")
-  const names=['Александр Волков','Мария Соколова','Елена Белова','Андрей Крылов','Алина Власова','Даниил Лебедев','Анна Миронова','Артём Горин','Валерия Ким','Игорь Новиков','Полина Котова','Максим Орлов','Наталья Зорина']
+  run('INSERT INTO groups VALUES (1,?),(2,?)',sampleGroup,designGroup)
+  const names=[sampleName,'Мария Соколова','Елена Белова','Андрей Крылов','Алина Власова','Даниил Лебедев','Анна Миронова','Артём Горин','Валерия Ким','Игорь Новиков','Полина Котова','Максим Орлов','Наталья Зорина']
   names.forEach((name,i)=>addUser(roles[i]||'user'+i,name,roles[i]||(i===12?'teacher':'student'),i===0||i>=4&&i<10?1:i===10||i===11?2:null,'Campus2026'))
   const courses=['Базы данных','Математика','Основы алгоритмизации','Английский язык','Компьютерные сети','Физика','Информатика']
   courses.forEach((name,i)=>run('INSERT INTO courses VALUES(?,?,?,?)',i+1,name,i===6?2:1,[1,3,5].includes(i)?13:2))
@@ -118,7 +136,7 @@ delete process.env.ADMIN_PASSWORD
 if(demo&&!one("SELECT 1 FROM migrations WHERE name='profile'"))transaction(()=>{
   const year=Number(day().slice(0,4))-(day().slice(5,7)<'09'?1:0)
   run("INSERT OR IGNORE INTO programs VALUES(1,?,?,8,'Очная')",'09.02.07 · Информационные системы и программирование',year-1)
-  run("INSERT OR IGNORE INTO programs VALUES(2,?,?,6,'Очная')",'42.02.01 · Реклама',year)
+  run("INSERT OR IGNORE INTO programs VALUES(2,?,?,8,'Очная')",'54.02.01 · Дизайн (по отраслям)',2023)
   for(const sid of [1,5,6,7,8,9,10]){
     for(const term of [1,2]){
       for(const cid of [1,2,3,4,5,6]){
@@ -131,6 +149,16 @@ if(demo&&!one("SELECT 1 FROM migrations WHERE name='profile'"))transaction(()=>{
     }
   }
   run("INSERT INTO migrations VALUES('profile')")
+})
+if(demo&&!one("SELECT 1 FROM migrations WHERE name='college-groups-2026'"))transaction(()=>{
+  // Сохраняем идентификаторы для журналов и не меняем переименованные вручную записи.
+  run("UPDATE users SET name=? WHERE id=1 AND role='student' AND login='student' AND name='Александр Волков'",sampleName)
+  run("UPDATE groups SET name=? WHERE id=1 AND name='ИС-21'",sampleGroup)
+  if(run("UPDATE groups SET name=? WHERE id=2 AND name='РК-12'",designGroup).changes){
+    run("UPDATE programs SET name='54.02.01 · Дизайн (по отраслям)', admission=2023, semesters=8 WHERE gid=2 AND name='42.02.01 · Реклама'")
+  }
+  for(const name of collegeGroups)run('INSERT OR IGNORE INTO groups(name) VALUES(?)',name)
+  run("INSERT INTO migrations VALUES('college-groups-2026')")
 })
 const bellTimes=['08:30','10:10','12:20','14:00','15:40','17:20']
 function minutes(time){

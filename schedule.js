@@ -147,7 +147,10 @@ async function findSchedule(){
       }
       const parts=query.trim().split(/\s+/).map(normalize).filter(Boolean)
       const items=directory[kind].filter(x=>{
-        if(groups)return normalize(x.name).startsWith(prefix)
+        if(groups){
+          const short=x.name.replace(/^\d{2}-[^-]+-/,'')
+          return normalize(x.name).startsWith(prefix)||normalize(short).startsWith(prefix)
+        }
         const words=x.name.trim().split(/\s+/).map(normalize)
         return parts.every(part=>words.some(word=>word.startsWith(part)))
       })
