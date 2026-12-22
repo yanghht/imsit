@@ -2,7 +2,17 @@
 const newsURL='https://imsit.ru/news/'
 const newsAPI='https://imsit.ru/wp-json/wp/v2/posts?categories=1&per_page=12&_fields=id,date,title,link'
 const archiveNews=[{"date":"2026-12-21T19:58:00","title":{"rendered":"Скажи наркотикам «НЕТ»"},"link":"https://imsit.ru/news/skazhi-narkotikam-net-2/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-47.jpg"},{"date":"2026-12-21T19:57:00","title":{"rendered":"Профилактика вредных зависимостей в молодежной среде"},"link":"https://imsit.ru/news/profilaktika-vrednyh-zavisimostej-v-molodezhnoj-srede-4/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-46.jpg"},{"date":"2026-12-21T19:55:00","title":{"rendered":"Предновогодняя встреча Студенческого совета Краснодара"},"link":"https://imsit.ru/news/prednovogodnyaya-vstrecha-studencheskogo-soveta-krasnodara/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-45.jpg"},{"date":"2026-12-21T19:54:00","title":{"rendered":"Поезд Победы"},"link":"https://imsit.ru/news/poezd-pobedy/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titiul.jpg"},{"date":"2026-12-21T19:52:00","title":{"rendered":"От Героев Великой Отечественной войны к Героям нашего времени. Диалог поколений"},"link":"https://imsit.ru/news/ot-geroev-velikoj-otechestvennoj-vojny-k-geroyam-nashego-vremeni-dialog-pokolenij/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-44.jpg"},{"date":"2026-12-21T19:51:00","title":{"rendered":"О законопослушном поведении во время зимних каникул"},"link":"https://imsit.ru/news/o-zakonoposlushnom-povedenii-vo-vremya-zimnih-kanikul/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-43.jpg"},{"date":"2026-12-21T19:50:00","title":{"rendered":"На краевом форуме добровольцев"},"link":"https://imsit.ru/news/na-kraevom-forume-dobrovolczev/","cover":"https://imsit.ru/wp-content/uploads/2026/12/tiitul.jpg"},{"date":"2026-12-21T19:45:00","title":{"rendered":"Мой регион"},"link":"https://imsit.ru/news/moj-region/","cover":"https://imsit.ru/wp-content/uploads/2026/12/89dcff60-9318-47c4-96f1-74c5906b986e.jpg"},{"date":"2026-12-21T19:38:00","title":{"rendered":"День памяти погибших в вооруженном конфликте в Чеченской Республике"},"link":"https://imsit.ru/news/den-pamyati-pogibshih-v-vooruzhennom-konflikte-v-chechenskoj-respublike/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-42.jpg"},{"date":"2026-12-21T19:36:00","title":{"rendered":"Безопасный интернет"},"link":"https://imsit.ru/news/bezopasnyj-internet/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-41.jpg"},{"date":"2026-12-21T19:30:00","title":{"rendered":"«Галерея юбиляров» в Информационно-библитечном центре"},"link":"https://imsit.ru/news/galereya-yubilyarov-v-informaczionno-biblitechnom-czentre/","cover":"https://imsit.ru/wp-content/uploads/2026/12/titul-40.jpg"},{"date":"2026-12-18T15:29:56","title":{"rendered":"БИТВа ученых!"},"link":"https://imsit.ru/news/bitva-uchenyh/","cover":"https://imsit.ru/wp-content/uploads/2026/12/218baa87-415f-45df-8f02-331cb7eca397.jpg"}]
-let feedCache,feedJob
+let feedCache,feedJob,staticNews
+const previewFiles=new Map()
+async function savedPhotos(){
+ if(!window.imsitPreview)return []
+ if(!staticNews)staticNews=fetch('news-index.json?v=2',{signal:AbortSignal.timeout(4500)})
+  .then(r=>r.ok?r.json():[]).then(rows=>{
+   for(const n of rows)if(Number.isSafeInteger(n.id))previewFiles.set(n.link,'preview-'+n.id+'.jpg')
+   return cleanNews(rows)
+  }).catch(()=>[])
+ return staticNews
+}
 function newsPage(){
  return '<div class="between"><h1>Новости</h1><a class="source" href="'+newsURL+'" target="_blank" rel="noopener noreferrer">Сайт ИМСИТ ↗</a></div><div class="feed" aria-live="polite"></div>'
 }
@@ -18,7 +28,7 @@ function newsImage(url){
  return typeof url==='string'&&/^https:\/\/imsit\.ru\/wp-content\/uploads\/[^?#]+?\.(?:png|webp|gif|jpe?g|avif)$/i.test(url)?url:''
 }
 async function newsPhotos(list){
- const ids=list.map(n=>n.id).filter(Number.isSafeInteger)
+ const ids=list.filter(n=>!previewFiles.has(n.url)).map(n=>n.id).filter(Number.isSafeInteger)
  if(!ids.length)return list
  const api='https://imsit.ru/wp-json/wp/v2/media?per_page=100&media_type=image&_fields=post,source_url,media_details&parent='+ids.join(',')
  const [media,covers]=await Promise.all([
@@ -38,8 +48,9 @@ async function newsPhotos(list){
  return list
 }
 function photoCard(n,compact,i){
- const url=newsImage(compact?n.thumb:n.preview)||newsImage(n.cover)
- const img=url?'<img alt="" referrerpolicy="no-referrer" decoding="async" loading="'+(i<3?'eager':'lazy')+'" src="'+esc(url)+'">':''
+ const cover=newsImage(n.cover)||newsImage(archiveNews.find(x=>x.link===n.url)?.cover)
+ const sources=[...new Set([previewFiles.get(n.url),newsImage(compact?n.thumb:n.preview),cover].filter(Boolean))]
+ const img=sources.length?'<img alt="" referrerpolicy="no-referrer" decoding="async" loading="'+(i<3?'eager':'lazy')+'" src="'+esc(sources[0])+'" data-backup="'+esc(JSON.stringify(sources.slice(1)))+'">':''
  return '<a target="_blank" rel="noopener noreferrer" href="'+esc(n.url)+'">'+
    '<span class="news-photo">'+img+'</span><span class="news-caption"><time>'+displayDate(n.date,{day:'numeric',month:'long',year:'numeric'})+'</time><strong>'+esc(n.title)+'</strong></span>'+icon('arrow-up-right')+'</a>'
 }
@@ -55,7 +66,11 @@ async function loadNews(){
   block.innerHTML=(offline?'<small>Показана сохранённая лента. <button class="link retry">Повторить</button></small>':'')+
    rows.map((n,i)=>photoCard(n,compact,i)).join('')
   block.querySelectorAll('.news-photo img').forEach(img=>{
-   const fallback=()=>img.remove()
+   const backups=JSON.parse(img.dataset.backup)
+   const fallback=()=>{
+    if(backups.length)img.src=backups.shift()
+    else img.remove()
+   }
    img.onerror=fallback
    if(img.complete&&!img.naturalWidth)fallback()
   })
@@ -64,19 +79,23 @@ async function loadNews(){
  }
  if(feedCache&&Date.now()-feedCache.at<600000)return draw(feedCache.list)
  block.innerHTML='<small>Загружаем новости ИМСИТ…</small>'
+ const savedRows=await savedPhotos()
+ if(!block.isConnected)return
+ if(savedRows.length)draw(savedRows,false)
  try{
   if(!feedJob)feedJob=fetch(newsAPI,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)})
    .then(r=>{if(!r.ok)throw Error();return r.json()}).then(cleanNews).then(newsPhotos).then(list=>{
     if(!list.length)throw Error()
     feedCache={list,at:Date.now()}
-    try{localStorage.setItem('imsit.news.v1',JSON.stringify(list))}catch{}
+    try{localStorage.setItem('imsit.news.v2',JSON.stringify(list))}catch{}
     return list
    }).finally(()=>{feedJob=null})
-  draw(await feedJob)
+  const fresh=await feedJob
+  if(!savedRows.length||JSON.stringify(fresh)!==JSON.stringify(savedRows))draw(fresh,false)
  }catch{
   let saved=feedCache?.list
-  try{saved??=JSON.parse(localStorage.getItem('imsit.news.v1'))?.filter(n=>typeof n.url==='string'&&n.url.startsWith(newsURL)&&typeof n.date==='string'&&typeof n.title==='string')}catch{}
-  draw(saved?.length?saved:cleanNews(archiveNews),true)
+  try{saved??=JSON.parse(localStorage.getItem('imsit.news.v2'))?.filter(n=>typeof n.url==='string'&&n.url.startsWith(newsURL)&&typeof n.date==='string'&&typeof n.title==='string')}catch{}
+  draw(saved?.length?saved:savedRows.length?savedRows:cleanNews(archiveNews),true)
  }
 }
 
