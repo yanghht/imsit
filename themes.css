@@ -1,0 +1,92 @@
+/* One palette for the whole campus, including the preview tiles. */
+[data-swatch=light]{--base:#f3f6fc;--card:white;--action:#1662db;--side:#12376f;--glint:#48b8ea}
+[data-swatch=dark],:root[data-theme=dark]{--base:#101521;--card:#1b2332;--text:#eff4ff;--secondary:#b1bfd4;--stroke:#354158;--accent-text:#9ec4ff;--action:#365fc3;--side:#171f36;--glint:#4187c5}
+[data-swatch=mint],:root[data-theme=mint]{--base:#eaf6f2;--card:#fcfffd;--text:#123a38;--secondary:#4a706c;--stroke:#cee4dc;--accent-text:#00695d;--action:#00786a;--side:#093f40;--glint:#36c8a9}
+[data-swatch=lilac],:root[data-theme=lilac]{--base:#f3effc;--card:#fefcff;--text:#30224e;--secondary:#6a6087;--stroke:#e3daf4;--accent-text:#6632bc;--action:#7040c4;--side:#352065;--glint:#da83d8}
+[data-swatch=peach],:root[data-theme=peach]{--base:#fff2e8;--card:#fffdfa;--text:#492b2b;--secondary:#846155;--stroke:#f2ded2;--accent-text:#a53e23;--action:#b7472e;--side:#71283b;--glint:#ffb964}
+[data-swatch=aurora],:root[data-theme=aurora]{--base:#071e27;--card:#102f3a;--text:#e2fcf7;--secondary:#a3c7d0;--stroke:#27505b;--accent-text:#65e8d1;--action:#096f74;--side:#152450;--glint:#22dfb2}
+.theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.theme-choice{position:relative;cursor:pointer;gap:8px;font-size:13px;border:1px solid var(--line);border-radius:15px;padding:8px 8px 10px;text-align:center;align-items:center;justify-content:space-between}
+.theme-choice:has(:checked){box-shadow:0 0 0 2px var(--blue);background:var(--pale)}
+.theme-choice:hover{border-color:var(--blue)}
+.theme-choice input{appearance:none;position:absolute;inset:0;width:100%;height:100%;border:0!important;border-radius:14px;background:transparent!important;cursor:pointer;margin:0;padding:0!important;z-index:1}
+.theme-choice input:checked:after{content:"✓";position:absolute;right:5px;top:5px;display:grid;place-items:center;background:var(--action);color:white;width:22px;height:22px;font-size:14px;border:2px solid white;border-radius:50%}
+.theme-preview{display:grid;grid-template-columns:22% 1fr 1fr;grid-template-rows:1fr .8fr;gap:5px;padding:6px 6px 6px 0;width:100%;height:88px;border-radius:10px;background:var(--base);overflow:hidden}
+.theme-preview:before{content:'';grid-row:span 2;margin-block:-6px;background:linear-gradient(#ffffffaa 0 0) 50% 12%/55% 4px no-repeat,linear-gradient(var(--action) 0 0) 50% 34%/80% 10px no-repeat,var(--side)}
+.theme-preview i{grid-column:span 2;background:linear-gradient(115deg,var(--side),var(--action) 60%,var(--glint));border-radius:6px}
+.theme-preview b,.theme-preview em{background:linear-gradient(var(--action) 0 0) 19% 34%/32% 5px no-repeat,linear-gradient(var(--base) 0 0) 38% 70%/63% 3px no-repeat,var(--card);border-radius:5px}
+.theme-buttons{display:flex;justify-content:end;align-items:center;gap:10px}
+[data-action=setTheme] .error:empty{display:none}
+header .tools [data-act=chooseTheme]{color:var(--blue)}
+@media(max-width:540px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-preview{height:68px}.theme-choice{font-size:12px}}
+@media(max-width:800px){.shell header strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.shell header .tools{gap:0;flex-shrink:0}.shell header .tools .icon{padding:8px}.shell header>.badge{display:none}.shell header .user{padding:3px}.office header>.o-find{flex-shrink:0}}
+@media(max-width:385px){.shell header{padding-inline:6px;gap:2px}.shell header .tools .icon,.shell header>.icon{padding:6px}.shell header strong{font-size:13px}.office header>.o-find{padding:5px}.shell header .user .avatar{width:34px;height:34px}}
+@media screen{
+:root:is([data-theme=dark],[data-theme=aurora]){color-scheme:dark}
+:root[data-theme]:not([data-theme=light]){
+ --ink:var(--text);--muted:var(--secondary);--blue:var(--accent-text);--line:var(--stroke);--bg:var(--base);
+ --pale:color-mix(in srgb,var(--accent-text) 11%,var(--card));
+ --hover:color-mix(in srgb,var(--accent-text) 17%,var(--card));
+ --wash:color-mix(in srgb,var(--base) 70%,var(--card));
+ --banner:radial-gradient(ellipse at 98% 130%,var(--glint),transparent 56%),linear-gradient(113deg,var(--side),var(--action))
+}
+html[data-theme]:not([data-theme=light]) :is(.office,.faculty,.dj,.timetable,.progress-page,dialog){
+ --ink:var(--text);--muted:var(--secondary);--blue:var(--accent-text);--line:var(--stroke);--ind:var(--accent-text);--indigo:var(--accent-text);--panel:var(--card);--soft:var(--pale);--surface:var(--base);--sub:var(--muted);--grid-line:var(--line);--quiet:var(--muted);--rule:var(--line);--pale:color-mix(in srgb,var(--accent-text) 11%,var(--card))
+}
+html[data-theme]:not([data-theme=light]) body{
+ & .shell,& .dj-full{background:var(--base);color:var(--ink)}
+ & :is(header,section,.stats button,.f-kpis button,.ad-card,.f-profile-stats,.f-donut span,.grade-donut span,.ring b,.dj-scroll th,.dj-actions .icon,.dj-options button:not([aria-pressed=true]),.progress-kpis button:not(:first-child),.journal-controls .soft,.date-switch>.icon,.schedule-actions .icon,.subject-grid tbody th,.week-grid td,dialog){background:var(--card);border-color:var(--line);color:var(--ink)}
+ & :is(input:not([type=checkbox],[type=radio]),select,textarea,.field,.fw .f-exam .scroll tr td:nth-child(5) select){background:var(--card);color:var(--ink);border-color:var(--line)}
+ & :is(input,textarea)::placeholder{color:var(--muted)}
+ & :is(input[type=checkbox],input[type=radio]){accent-color:var(--action)}
+ & :is(th,.view-tabs,.metric-switch,.jump-days,.day-strip button,.week-grid th,.week-grid th:first-child,.compare-head,.dj-pair,.dj-scroll thead th,.f-numbers,.f-send,.f-week button,.f-group:nth-child(even),.dj-cell[data-v=""],.dj-cell:not([data-v])){background:var(--wash);color:var(--ink);border-color:var(--line)}
+ & :is(td,th,.dj-scroll td,.dj-scroll thead th,.week-grid td,.week-grid th,.subject-row,.ad-card:hover){border-color:var(--line)}
+ & :is(.dj-person button:first-child,.dj-scroll thead button,.dj-single td:nth-child(2) button,.progress-kpis button:not(:first-child)>span,.grade-legend button,.subject-row b,.week-grid tbody th,.dj-foot span:first-child,.dj-scroll,.journal-history,.f-week button,.dj-single .dj-note){color:var(--ink)}
+ & :is(.icon,.journal-tabs button,.subject-search svg,.plot-date,.no-grades,.week button,.dj-foot,.dj-person .icon,.f-rest,.dash,.rest-day,.row>svg,.slot-add){color:var(--muted)}
+ & :is(.soft,.active,.avatar,.student-links .soft,.lookup-person,.view-tabs .selected,.metric-switch button[aria-pressed=true],.day-strip span,.week-grid .is-today,.dj-scroll .dj-today,.grade-counts button,.subject-row[aria-pressed=true],.group-pill,.dj-count,.index-head span,.blue,.gray){background:var(--pale);color:var(--blue);border-color:var(--line)}
+ & :is(.dj-avg,.subject-row[aria-pressed=true] b,.journal-tabs button[aria-pressed=true],.journal-tabs button:hover,.brand,.link,.week-grid thead .is-today,header .tools [data-act=chooseTheme]){color:var(--blue)}
+ & :is(button.row,button.icon,button.soft,button.link,button.user,.stats button,.f-kpis button,.ad-card,.grade-legend button,.subject-row,.view-tabs button,.metric-switch button,.dj-options button,.dj-person button):hover{background:var(--hover);color:var(--ink)}
+ & :is(.primary,.week .chosen,.jump-days .focus-day,.day-strip .chosen,.day-strip .chosen b,.week-grid thead .is-today b,.grade-counts button[aria-pressed=true],.progress-controls .soft,.office .o-navitem.active,.adm aside button.active){background:var(--action);color:white}
+ & .primary:hover{background:color-mix(in srgb,var(--action) 80%,black)}
+ & :is(.o-hero,.ad-banner,.hero,.f-hero,.f-id,.dj-banner,.progress-kpis button:first-child,.o-id){background:var(--banner);color:white}
+ & :is(.f-light,.o-hero .f-light,.ad-banner button){background:white;color:var(--side)}
+ & .hero img{opacity:.68}
+ & .shell:not(.office,.adm) aside{background:var(--card);border-color:var(--line)}
+ & .shell:not(.office,.adm) aside button:not(.active){color:var(--muted)}
+ & .shell:not(.office,.adm) aside button:hover{color:var(--blue);background:var(--pale)}
+ & :is(.office,.adm) aside{background:linear-gradient(170deg,var(--side),color-mix(in srgb,var(--side),#050b1b 65%))}
+ & :is(.office,.adm) aside :is(.brand,button:hover,.active button){color:white}
+ & :is(.office,.adm) aside :is(.o-head,small){color:#d3dff1}
+ & :is(.office,.adm) aside .icon{color:#d3dff1}
+ & :is(.office,.adm) aside button.icon:hover{background:#ffffff20}
+ & .ad-bars{background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 40px)}
+ & .ad-bars i:first-child{background:var(--blue)}
+ & .o-trend polyline{stroke:var(--blue)}
+ & .o-trend circle{fill:var(--blue);stroke:var(--card)}
+ & .o-slot .o-block:not(.draft){color:var(--blue);background:var(--pale);border-color:var(--blue)}
+ & .journal-binding{border-color:var(--side);background:var(--side)}
+ & .journal-index{background:var(--wash)}
+ & .journal-sheet{background:linear-gradient(90deg,var(--line),var(--card) 5%)}
+ & .journal-cover{background:linear-gradient(90deg,#0004,transparent 8%),var(--banner)}
+ & .journal-metrics button{background:var(--pale);color:var(--blue)}
+ & .journal-metrics small{color:var(--muted)}
+ & .dj-scroll tbody tr:hover :is(td,th),& .dj-scroll .dj-cross{background:var(--hover)}
+ & .week-grid td.vacant{background:repeating-linear-gradient(135deg,var(--card),var(--card) 6px,var(--base) 7px,var(--base) 8px)}
+ & .wallet-card{background:linear-gradient(120deg,var(--pale),var(--card));border-color:var(--line);color:var(--ink)}
+ & .wallet-card>svg{color:var(--blue)}
+ & .dj-picks select{background:transparent;color:white}
+ & .dj-picks option{background:var(--card);color:var(--ink)}
+ & .book-dialog{--ink:#17263a;--muted:#586880;--line:#ddd7c8;--blue:#1262b2;color-scheme:light}
+}
+html:is([data-theme=dark],[data-theme=aurora]) body{
+ & .shell:not(.office,.adm) aside .academy-mark{filter:brightness(0) invert(1)}
+ & .class-card{background:color-mix(in srgb,var(--edge) 16%,var(--card));color:var(--ink)}
+ & .class-card :is(.room,.class-type){color:color-mix(in srgb,var(--edge) 55%,white)}
+ & .class-card .instructor{color:var(--muted)}
+ & :is(.dj-scroll thead em,.dj-scroll thead em[class]){color:var(--muted)}
+ & .error{color:#ff989d}
+ & .green{color:#84e4bd;background:#184c43}
+ & .orange{color:#ffd69a;background:#52391e}
+ & .dj-cell[data-v]:not([data-v=""]){background:color-mix(in srgb,var(--tone) 30%,var(--card));color:color-mix(in srgb,var(--tone) 34%,white)}
+}
+}

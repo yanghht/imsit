@@ -1,0 +1,44 @@
+.adm{background:#f2f6fa;min-height:100vh;color:#192f4d}
+.adm aside{background:linear-gradient(160deg,#102d4b,#0c192f);border:0;overflow-y:auto}
+.adm .brand,.adm aside button.active{color:white}
+.adm aside .academy-mark{background-image:url(imsit-svg-2.svg)}
+.adm aside small{color:#93b4ce;margin:10px 0 20px 10px}
+.adm nav small{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:24px 0 5px 10px}
+.adm aside button{color:#d2e1f1;font-size:14px;padding:12px}
+.adm aside button:hover{background:#ffffff16;color:white}
+.adm aside button.active{background:#2363dc}
+.adm .bottom{border-color:#ffffff20}
+.adm header{height:68px}
+.adm .content{max-width:1510px}
+.adm section,.ad-card{background:white;border:1px solid #e1e9f2;border-radius:18px;box-shadow:0 6px 24px #1a3b5f05}
+.ad-banner{position:relative;overflow:hidden;isolation:isolate;border-radius:21px;padding:26px 32px;color:white;background:radial-gradient(ellipse at 99% 105%,#19acb5,transparent 62%),linear-gradient(106deg,#10305c,#1a59bc)}
+.ad-banner:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at 87% 50%,transparent 0 24px,#ffffff20 25px 26px);mask-image:linear-gradient(90deg,transparent 20%,black);z-index:-1}
+.ad-banner>svg{position:absolute;width:135px;height:135px;stroke-width:1.35;right:13%;top:50%;transform:translate(50%,-50%);filter:drop-shadow(0 10px 14px #12335d77);z-index:-1}
+.ad-banner h1{font-size:clamp(25px,2.4vw,36px);margin:7px 0}
+.ad-banner small{letter-spacing:2px;color:#c7e4ff;font-weight:800;font-size:11px}
+.ad-banner p{color:#ddf0ff;margin:0 0 18px;font-size:14px}
+.ad-banner button{background:white;color:#174890;font-size:13px}
+.ad-cards,.ad-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:17px 0}
+.ad-grid{grid-template-columns:1.35fr 1fr;margin:0}
+.ad-card{display:grid;grid-template-columns:44px 1fr;text-align:left;gap:2px 14px;padding:18px;font-size:26px;line-height:1.25}
+.ad-card small{font-size:13px}
+.ad-card svg{grid-row:span 2;width:44px;height:44px;padding:11px;border-radius:14px;background:#e6f0ff;color:#2464d9}
+.ad-card:nth-child(2) svg{background:#e8e7ff;color:#7650ca}
+.ad-card:nth-child(3) svg{background:#dcfaf1;color:#078975}
+.ad-card:last-child svg{background:#fff1df;color:#c07822}
+.ad-card:hover{border-color:#94baff;background:#fbfdff}
+.ad-bars{display:flex;height:168px;background:repeating-linear-gradient(0deg,#edf2f8 0 1px,transparent 1px 40px);margin:5px 0 42px}
+.ad-bars>div{flex:1;display:flex;align-items:end;justify-content:center;gap:4px;position:relative}
+.ad-bars i{border-radius:5px 5px 0 0;width:25%;max-width:26px;background:#347af2;position:relative}
+.ad-bars i+i{background:#f9af4c}
+.ad-bars b,.ad-bars small{position:absolute;font-size:11px;text-align:center;width:100%;font-style:normal}
+.ad-bars b{top:-20px}.ad-bars small{bottom:-24px}
+.ad-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ad-filter label{flex:1;min-width:140px;margin:0}
+.ad-filter label:first-child{flex:2;min-width:200px}
+.ad-filter :is(input,select){margin-top:5px;padding:10px;font-size:14px}
+.adm td{font-size:14px}.adm td small{display:block;margin-top:3px}
+.adm td .link{text-align:left;font-size:14px;padding:0}
+.adm .ad-list td{overflow-wrap:anywhere;max-width:380px}
+@media(max-width:1150px){.ad-cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.ad-grid{display:block}.ad-cards{gap:9px}.ad-card{font-size:21px;grid-template-columns:30px 1fr;padding:12px;gap:4px 8px}.ad-card svg{width:30px;height:30px;padding:6px;grid-row:auto}.ad-card small{font-size:11px;grid-column:span 2}.ad-banner{padding:18px}.ad-banner h1{max-width:70%}.ad-banner>svg{width:75px;height:75px;top:36%;right:17%}.ad-banner p{font-size:12px}.adm header strong{font-size:14px}.adm header .badge{display:none}.adm section{padding:14px}.adm table{min-width:670px}.ad-filter label{min-width:120px}.ad-filter label:first-child{min-width:100%}}
