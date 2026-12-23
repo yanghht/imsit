@@ -379,7 +379,7 @@ const views={records:()=>deanInbox()+deanRecords(),home:dashboard,schedule,journ
 const groupPairs=()=>data.groups.map(g=>[g.id,g.name])
 function newRecord(action,id){
   const courses=select('Дисциплина и группа','cid',coursePairs(),cid,'required')
-  if(action==='newLesson'&&!data.courses.length)return modal('Нет дисциплин','<p>Администратор должен назначить дисциплину группе и преподавателю.</p>')
+  if(action==='newLesson'&&!scheduleCourses().length)return modal('Нет дисциплин','<p>Проверьте фильтры или назначьте дисциплину группе в разделе «Группы и специальности».</p>'+button('Перейти к группам','page:catalog','library'))
   switch(action){
     case 'newGroup':return modal('Новая группа',form('group',input('Название','name'),'Добавить группу'))
     case 'newCourse':return modal('Новая дисциплина',form('course',input('Название','name')+select('Группа','gid',groupPairs(),'','required')+select('Преподаватель','teacher',data.users.filter(x=>x.role==='teacher'&&x.active).map(x=>[x.id,x.name]),'','required'),'Назначить'))
@@ -401,11 +401,11 @@ async function submit(p){
     if(p.action==='login'&&data.me)await enterCampus(data.me.role)
     dialog.close()
     if(['login','logout'].includes(p.action)){
-      resetFaculty();resetJournal();resetSchedule()
+      resetFaculty();resetJournal();resetSchedule();resetDean()
       page=data.faculty?.start||'home'
       selectedDate=cid=filter=''
     }
-    if(p.action==='lesson'){selectedDate=p.date;cid='';clearScheduleFilters()}
+    if(['lesson','reschedule'].includes(p.action)){selectedDate=p.date;cid='';clearScheduleFilters()}
     if(p.action==='facultyMaterial'){cid=String(p.cid);page='tasks';fv.tab='course'}
     if(p.action==='user')filter=''
     render()
@@ -446,7 +446,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]')
   if(!b||busy)return
   const [action,id]=b.dataset.act.split(':')
-  if(me?.role==='dean'&&!['logout','chooseTheme','close'].includes(action))return
+  if(me?.role==='dean'&&action==='page'&&!Object.hasOwn(deanPages,id))return
   try{
     switch(action){
       case 'chooseTheme':return chooseTheme()
@@ -457,6 +457,7 @@ document.addEventListener('click',async e=>{
         b.title=x.type==='text'?'Скрыть пароль':'Показать пароль'
         icons();return
       }
+      case 'dean':if(me?.role==='dean')return deanAction(id);return
       case 'adm':return adminAction(id)
       case 'office':return await officeAction(id,b)
       case 'faculty':return facultyAction(id)
@@ -471,6 +472,7 @@ document.addEventListener('click',async e=>{
         page='chat'
         return render()
       case 'page':
+        if(me.role==='dean')resetDean()
         if(id==='chat')chatPeer=0
         if(id==='news')feedCache=null
         dialog.close()
@@ -491,7 +493,7 @@ document.addEventListener('click',async e=>{
       case 'day':selectedDate=id;calendarView.mode='day';break
       case 'today':selectedDate=data.today;break
       case 'week':selectedDate=offset(selectedDate,Number(id));break
-      case 'lesson':return openLesson(byId(data.lessons,id))
+      case 'lesson':if(me.role==='dean')return deanLesson(Number(id));return openLesson(byId(data.lessons,id))
       case 'csv':return csv()
       default:if(!progressAction(action,id)&&!journalAction(action,id)&&!scheduleAction(action,id)&&!await studentAction(action,id))return newRecord(action,id)
     }

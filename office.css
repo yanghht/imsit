@@ -176,10 +176,44 @@ dialog::backdrop{background:white}
 .office .o-report,.office .o-report th{background:white;color:black}
 @page{size:A4 landscape;margin:12mm}
 }
-.dean-empty main{margin:0;min-height:100dvh;display:flex;flex-direction:column}
-.dean-empty header{justify-content:space-between}
-.dean-empty .dean-body{display:grid;place-items:center;flex:1;padding:20px}
-.dean-empty section{width:min(420px,100%);text-align:center;padding:44px 20px}
-.dean-empty section>svg{width:48px;height:48px;margin-bottom:16px;color:var(--blue)}
-.dean-empty .brand{font-size:clamp(16px,4vw,25px)}
-.dean-empty .tools .icon{display:inline-flex}
+.d-office .content{min-width:0}
+.d-office .d-welcome{position:relative;isolation:isolate;overflow:hidden;padding:32px;border-radius:22px;margin-bottom:20px;background:linear-gradient(112deg,#102d61,#0a62b2 75%,#11999e);color:white}
+.d-welcome:after{content:"";position:absolute;inset:0 0 0 53%;z-index:-1;background:url(campus.svg) center 36%/cover no-repeat;opacity:.76;mask-image:linear-gradient(90deg,transparent,black 45%)}
+.d-welcome h1{font-size:clamp(28px,4vw,44px);color:white;margin:8px 0 23px}
+.d-welcome b{font-size:12px;letter-spacing:1.2px;color:#c7e9ff}
+.d-office .o-flex,.d-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.d-office .title,.d-office .between{flex-wrap:wrap;gap:12px}
+.d-office .d-bar{margin:16px 0}
+.d-bar>*{flex:1 1 190px;min-width:0}
+.d-office table td small,.d-office table th small{display:block}
+.d-office .d-grid .scroll{max-height:62vh}
+.d-grid table :is(td,th){white-space:nowrap;text-align:center;padding:9px}
+.d-grid table :is(td,th):first-child{position:sticky;left:0;text-align:left;background:var(--bg);z-index:1}
+.d-grid thead th{position:sticky;top:0;background:var(--bg);z-index:2}
+.d-grid thead th:first-child{z-index:3}
+.d-grid td .link{max-width:180px;white-space:normal;text-align:left}
+.d-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.d-numbers div{padding:16px;background:var(--pale);border-radius:14px;font-size:13px}
+.d-numbers b{display:block;color:var(--blue);font-size:25px}
+.d-office .scroll{max-width:100%}
+.d-office .scroll button{white-space:nowrap}
+.d-office nav button{text-align:left}
+@media(max-width:680px){
+ .d-office .d-welcome{padding:22px 16px}
+ .d-welcome:after{opacity:.23}
+ .d-numbers{grid-template-columns:1fr}
+ .d-office .d-grid table tr>:first-child{max-width:118px}
+ .d-office .d-grid td .link{max-width:98px;white-space:normal}
+ .d-office .title h1{font-size:23px}
+}
+
+
+@media(max-width:720px){
+ .d-office [data-dlist] :is(table,tbody,tr){display:block;min-width:0;width:100%}
+ .d-office [data-dlist] thead{display:none}
+ .d-office [data-dlist] tr{padding:10px 0;border-top:1px solid var(--line)}
+ .d-office [data-dlist] td{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;border:none;white-space:normal;overflow-wrap:anywhere}
+ .d-office [data-dlist] td:before{content:attr(data-label);font-size:12px;color:var(--muted)}
+ .d-office [data-dlist] td small{width:100%;text-align:right}
+ .d-office [data-dlist] td button{white-space:normal}
+}

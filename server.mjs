@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES c
 CREATE TABLE IF NOT EXISTS answers(tid INTEGER REFERENCES tasks,student INTEGER REFERENCES users,body TEXT,grade INTEGER,feedback TEXT,PRIMARY KEY(tid,student));
 CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY,student INTEGER REFERENCES users,lid INTEGER REFERENCES lessons,type TEXT,body TEXT,status TEXT,response TEXT DEFAULT '',created TEXT);
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users,body TEXT,created TEXT);
+CREATE TABLE IF NOT EXISTS specialties(name TEXT PRIMARY KEY NOT NULL);
 CREATE TABLE IF NOT EXISTS programs(
   gid INTEGER PRIMARY KEY REFERENCES groups, name TEXT NOT NULL, admission INTEGER NOT NULL,
   semesters INTEGER NOT NULL, mode TEXT NOT NULL);
@@ -164,9 +165,9 @@ const bellTimes=['08:30','10:10','12:20','14:00','15:40','17:20']
 function minutes(time){
   return Number(time.slice(0,2))*60+Number(time.slice(3))
 }
-function slotTaken(c,date,time,room){
+function slotTaken(c,date,time,room,exclude=0){
   const busy=all(`SELECT l.time FROM lessons l JOIN courses c ON c.id=l.cid
-    WHERE l.date=? AND (c.teacher=? OR c.gid=? OR l.room=?)`,date,c.teacher,c.gid,room)
+    WHERE l.date=? AND l.id<>? AND (c.teacher=? OR c.gid=? OR lower(trim(l.room))=lower(?))`,date,exclude,c.teacher,c.gid,room)
   return busy.some(x=>Math.abs(minutes(x.time)-minutes(time))<90)
 }
 // Заполняем только свободные дни исходных демогрупп. Рабочая база не затрагивается.
@@ -290,30 +291,30 @@ function correspondence(u,p){
 
 
 function checkCabinetAccess(u,p){
-  check(u.role!=='dean'||p.action==='setTheme','Разделы деканата отключены')
+  if(u.role==='dean')check(['setTheme','scheduleDirectory','scheduleDay','user','editPerson','toggle',
+    'group','specialty','program','course','lesson','reschedule','password'].includes(p.action))
 }
 function state(u){
-  if(u.role==='dean')return {
-    me:{id:u.id,name:u.name,role:u.role},demo,today:day(),
-    theme:one('SELECT name FROM ui_theme WHERE uid=?',u.id)?.name
-  }
+  const dean=u.role==='dean'
   const student=u.role==='student', teacher=u.role==='teacher', admin=u.role==='admin'
   const courses=admin||u.role==='dean'?all('SELECT * FROM courses'):all('SELECT * FROM courses WHERE '+(teacher?'teacher=?':'gid=?'),teacher?u.id:u.gid)
   const ids=courses.map(c=>c.id).join(',')||'0'
-  const fields=admin?publicFields+',login':publicFields
+  const fields=admin||dean?publicFields+',login':publicFields
   let users=all('SELECT '+fields+' FROM users')
+  if(dean)users=users.filter(x=>['teacher','student'].includes(x.role))
   if(student)users=users.filter(x=>x.id===u.id||courses.some(c=>c.teacher===x.id))
   if(teacher)users=users.filter(x=>x.id===u.id||courses.some(c=>c.gid===x.gid))
   const mine=student?' AND student='+u.id:''
   const lessons=admin?[]:all('SELECT l.*,d.homework FROM lessons l LEFT JOIN lesson_details d ON d.lid=l.id WHERE cid IN ('+ids+') ORDER BY date,time')
   const tickets=student?all("SELECT lid,status FROM tickets WHERE student=? AND lid IS NOT NULL AND status='Исполнено'",u.id):[]
-  return {theme:one('SELECT name FROM ui_theme WHERE uid=?',u.id)?.name,office:deanOffice.state(u),me:{id:u.id,name:u.name,login:u.login,role:u.role,gid:u.gid,seen:u.seen},today:day(),demo,users,courses,
+  return {theme:one('SELECT name FROM ui_theme WHERE uid=?',u.id)?.name,specialties:dean?all('SELECT name FROM specialties UNION SELECT name FROM programs ORDER BY name').map(x=>x.name):undefined,
+    office:dean?{posts:[],archivedCourses:[]}:deanOffice.state(u),me:{id:u.id,name:u.name,login:u.login,role:u.role,gid:u.gid,seen:u.seen},today:day(),demo,users,courses,
     groups:all('SELECT * FROM groups').filter(g=>admin||u.role==='dean'||courses.some(c=>c.gid===g.id)||g.id===u.gid),
     lessons,peers:contactsFor(u),tickets,bellTimes,
     faculty:teacher?JSON.parse(one('SELECT body FROM faculty_profile WHERE uid=?',u.id)?.body||'null'):null,
     hours:teacher?all('SELECT * FROM faculty_hours WHERE cid IN ('+ids+')'):[],
     materials:teacher||student?all('SELECT * FROM faculty_material WHERE cid IN ('+ids+') ORDER BY id DESC'):[],
-    sheets:teacher||u.role==='dean'?all('SELECT * FROM faculty_sheet WHERE cid IN ('+ids+') ORDER BY id DESC').map(x=>({...x,rows:JSON.parse(x.body),body:undefined})):[],
+    sheets:teacher?all('SELECT * FROM faculty_sheet WHERE cid IN ('+ids+') ORDER BY id DESC').map(x=>({...x,rows:JSON.parse(x.body),body:undefined})):[],
     extras:admin?[]:all(`SELECT e.lid,e.student,e.late,e.credit,
       CASE WHEN ? OR (? AND e.shared) THEN e.comment ELSE '' END AS comment,e.shared
       FROM journal_extra e JOIN lessons l ON l.id=e.lid WHERE l.cid IN (${ids})${mine}
@@ -456,13 +457,26 @@ function change(u,p){
       run('INSERT OR REPLACE INTO preferences VALUES(?,?,?)',u.id,p.accent,goal)
       break
     }
+    case 'specialty':{
+      allow('dean')
+      const code=field('code',8),name=field('name',140)
+      valid(/^\d{2}\.\d{2}\.\d{2}$/.test(code),'Укажите код в формате 09.02.07')
+      const full=code+' · '+name
+      valid(!one('SELECT 1 FROM specialties WHERE name LIKE ? UNION SELECT 1 FROM programs WHERE name LIKE ?',code+' %',code+' %'),'Такой код уже зарегистрирован')
+      run('INSERT INTO specialties VALUES(?)',full)
+      audit('Добавлена специальность',full)
+      break
+    }
     case 'program':{
       allow('dean')
       const gid=id('gid'),admission=id('admission'),semesters=id('semesters')
       valid(admission>=1990&&admission<=Number(day().slice(0,4))+1&&semesters>=1&&semesters<=12)
       valid(['Очная','Заочная','Очно-заочная'].includes(p.mode))
       valid(!one('SELECT 1 FROM results r JOIN courses c ON c.id=r.cid WHERE c.gid=? AND term>?',gid,semesters),'В зачётках уже есть результаты следующих семестров')
-      run('INSERT OR REPLACE INTO programs VALUES(?,?,?,?,?)',gid,field('name'),admission,semesters,p.mode)
+      const program=field('name',160)
+      valid(one('SELECT 1 FROM specialties WHERE name=? UNION SELECT 1 FROM programs WHERE name=?',program,program),'Выберите специальность')
+      run('INSERT OR IGNORE INTO specialties SELECT name FROM programs WHERE gid=?',gid)
+      run('INSERT OR REPLACE INTO programs VALUES(?,?,?,?,?)',gid,program,admission,semesters,p.mode)
       audit('Программа группы','№ '+gid+' · '+field('name'))
       break
     }
@@ -508,15 +522,29 @@ function change(u,p){
       audit('Создана группа',field('name'))
       break
     case 'user':{
-      check(u.role==='admin'||u.role==='dean'&&p.role==='teacher')
+      check(u.role==='admin'||u.role==='dean'&&['student','teacher'].includes(p.role))
       const login=field('login',40).toLowerCase(),role=field('role'),pass=field('pass')
       valid(roles.includes(role)&&/^[a-z0-9._-]{3,40}$/.test(login)&&pass.length>=10,'Логин от 3 латинских символов, пароль от 10 символов')
       addUser(login,field('name',80),role,role==='student'?id('gid'):null,pass)
       audit('Создан пользователь',login+' · '+role)
       break
     }
+    case 'editPerson':{
+      allow('dean')
+      const uid=id('id'),person=one("SELECT role,login,gid FROM users WHERE id=? AND role IN ('student','teacher')",uid)
+      check(person)
+      const gid=person.role==='student'?id('gid'):null
+      const login=field('login',40).toLowerCase()
+      valid(/^[a-z0-9._-]{3,40}$/.test(login),'Проверьте логин')
+      check(!demo||uid>4||login===person.login,'Логин демонстрационной роли фиксирован')
+      run('UPDATE users SET name=?,login=?,gid=? WHERE id=?',field('name',80),login,gid,uid)
+      if(gid!==person.gid||login!==person.login)run('DELETE FROM sessions WHERE uid=?',uid)
+      audit('Изменён профиль','№ '+uid+' · '+login)
+      break
+    }
     case 'toggle':{
-      allow('admin')
+      allow('admin','dean')
+      if(u.role==='dean')check(one("SELECT id FROM users WHERE id=? AND role IN ('teacher','student')",id('id')))
       const uid=id('id')
       check(!demo||uid>4,'Демонстрационные роли всегда доступны')
       check(uid!==u.id&&one('SELECT id FROM users WHERE id=?',uid))
@@ -531,14 +559,28 @@ function change(u,p){
       run('INSERT INTO courses(name,gid,teacher) VALUES(?,?,?)',field('name'),id('gid'),id('teacher'))
       audit('Назначена дисциплина',field('name'))
       break
+    case 'reschedule':
     case 'lesson':{
       allow('dean')
       const c=course(id('cid')),d=date('date'),t=field('time'),room=field('room',30)
+      valid(one("SELECT 1 FROM users WHERE id=? AND active=1 AND role='teacher'",c.teacher),'Преподаватель отключён')
       const info=deanOffice.get('room',room.toUpperCase())
       valid(!info.capacity||students(c.gid).length<=info.capacity,'Недостаточно мест в аудитории')
       valid(/^([01]\d|2[0-3]):[0-5]\d$/.test(t))
-      valid(!slotTaken(c,d,t,room),'На это время уже заняты группа, преподаватель или аудитория')
-      run('INSERT INTO lessons(cid,date,time,room,topic,kind) VALUES(?,?,?,?,?,?)',c.id,d,t,room,field('topic'),field('kind',30))
+      const lid=p.action==='reschedule'?id('lid'):0
+      valid(!slotTaken(c,d,t,room,lid),'На это время уже заняты группа, преподаватель или аудитория')
+      const topic=field('topic'),kind=field('kind',30)
+      if(lid){
+        const prev=one('SELECT * FROM lessons WHERE id=?',lid)
+        valid(prev&&!prev.closed&&!one('SELECT 1 FROM marks WHERE lid=? UNION SELECT 1 FROM journal_extra WHERE lid=?',lid,lid),'Занятие уже проведено или содержит отметки')
+        valid(prev.version===Number(p.version),'Пара уже изменена. Обновите расписание.')
+        valid(prev.cid===c.id,'Дисциплина не совпадает')
+        run('UPDATE lessons SET date=?,time=?,room=?,topic=?,kind=?,version=version+1 WHERE id=?',d,t,room,topic,kind,lid)
+        for(const x of [...students(c.gid),{id:c.teacher}])note(x.id,'Изменена пара · '+c.name+' · '+d+' '+t+' · ауд. '+room)
+        audit('Изменена пара',c.name+' · '+prev.date+' '+prev.time+' → '+d+' '+t)
+        break
+      }
+      run('INSERT INTO lessons(cid,date,time,room,topic,kind) VALUES(?,?,?,?,?,?)',c.id,d,t,room,topic,kind)
       for(const x of [...students(c.gid),{id:c.teacher}])note(x.id,'Новая пара · '+c.name+' · '+d+' '+t)
       audit('Добавлена пара',c.name+' '+d+' '+t)
       break
