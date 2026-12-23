@@ -371,6 +371,7 @@ CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,cid INTEGER REFERENCES c
 CREATE TABLE IF NOT EXISTS answers(tid INTEGER REFERENCES tasks,student INTEGER REFERENCES users,body TEXT,grade INTEGER,feedback TEXT,PRIMARY KEY(tid,student));
 CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY,student INTEGER REFERENCES users,lid INTEGER REFERENCES lessons,type TEXT,body TEXT,status TEXT,response TEXT DEFAULT '',created TEXT);
 CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,uid INTEGER REFERENCES users,body TEXT,created TEXT);
+CREATE TABLE IF NOT EXISTS faculty_specialties(name TEXT PRIMARY KEY NOT NULL,faculty INTEGER NOT NULL CHECK(faculty BETWEEN 1 AND 4));
 CREATE TABLE IF NOT EXISTS specialties(name TEXT PRIMARY KEY NOT NULL);
 CREATE TABLE IF NOT EXISTS programs(
   gid INTEGER PRIMARY KEY REFERENCES groups, name TEXT NOT NULL, admission INTEGER NOT NULL,
@@ -416,6 +417,60 @@ const collegeGroups=[
   '25-СПО-Ю-01','25-СПО-Ю-02','25-СПО-Ю-03',
   '25-СПО-БД-01','25-СПО-БД-02','24-СПО-БД-01'
 ]
+const collegeFaculties=[
+  {id:1,title:'Факультет цифровых технологий и кибербезопасности',dean:'Бочарова Ирина Михайловна',url:'https://imsit.ru/fspo/iio/',programs:[
+    '09.02.06 · Сетевое и системное администрирование',
+    '09.02.07 · Информационные системы и программирование',
+    '09.02.09 · Веб-разработка',
+    '09.02.10 · Разработка компьютерных игр, дополненной и виртуальной реальности',
+    '09.02.11 · Разработка и управление программным обеспечением',
+    '09.02.12 · Техническая эксплуатация и сопровождение информационных систем',
+    '09.02.13 · Интеграция решений с применением технологий искусственного интеллекта',
+    '25.02.08 · Эксплуатация беспилотных авиационных систем'
+  ]},
+  {id:2,title:'Факультет педагогики и социальных технологий',dean:'Авгайтис Лариса Сергеевна',url:'https://imsit.ru/fspo/pedigum/',programs:[
+    '21.02.19 · Землеустройство',
+    '42.02.01 · Реклама',
+    '43.02.16 · Туризм и гостеприимство',
+    '44.02.02 · Преподавание в начальных классах',
+    '44.02.05 · Коррекционная педагогика в начальном образовании'
+  ]},
+  {id:3,title:'Факультет экономики и права',dean:'Годяева Марина Анатольевна',url:'https://imsit.ru/fspo/ecoipravo/',programs:[
+    '38.02.01 · Экономика и бухгалтерский учет (по отраслям)',
+    '38.02.03 · Операционная деятельность в логистике',
+    '38.02.07 · Банковское дело',
+    '38.02.06 · Финансы',
+    '40.02.02 · Правоохранительная деятельность',
+    '40.02.04 · Юриспруденция'
+  ]},
+  {id:4,title:'Факультет графики и дизайна',dean:'Дидик Сергей Анатольевич',url:'https://imsit.ru/fspo/hudtvor/',programs:[
+    '43.02.17 · Технологии индустрии красоты',
+    '54.02.01 · Дизайн (по отраслям)',
+    '54.02.08 · Техника и искусство фотографии',
+    '54.02.20 · Графический дизайнер'
+  ]}
+]
+const catalogPrograms=collegeFaculties.flatMap(f=>f.programs)
+const facultyFor=name=>collegeFaculties.find(f=>f.programs.some(s=>s.slice(0,8)===name.slice(0,8)))?.id
+// Связи из шифров СПО не определяют форму обучения и продолжительность программы.
+const groupCodes={ИСИП:'09.02.07',ДН:'54.02.01',ТИК:'43.02.17',ПД:'40.02.02',Ф:'38.02.06',ЭБУ:'38.02.01',ОДЛ:'38.02.03',Ю:'40.02.04',БД:'38.02.07'}
+function facultyCatalog(){
+  const custom=all('SELECT name,faculty FROM faculty_specialties')
+  const legacy=all('SELECT name FROM specialties UNION SELECT name FROM programs')
+  const faculties=collegeFaculties.map(f=>({...f,programs:[...f.programs,...custom.filter(s=>s.faculty===f.id).map(s=>s.name)].sort()}))
+  const unassigned=legacy.filter(x=>!facultyFor(x.name)&&!custom.some(s=>s.name===x.name)).map(x=>x.name)
+  const groups=all('SELECT g.*,p.name AS program FROM groups g LEFT JOIN programs p ON p.gid=g.id ORDER BY g.name')
+  for(const g of groups){
+    if(!g.program&&demo&&collegeGroups.includes(g.name)){
+      const code=groupCodes[g.name.split('-')[2].toUpperCase()]
+      g.program=catalogPrograms.find(s=>s.startsWith(code+' '))
+    }
+    const match=g.program&&faculties.find(f=>f.programs.some(s=>s.slice(0,8)===g.program.slice(0,8)))
+    g.faculty=match?.id||0
+    if(match)g.program=match.programs.find(s=>s.slice(0,8)===g.program.slice(0,8))
+  }
+  return {faculties,groups,unassigned}
+}
 const sampleName=demoProfile?.name||'Студент ИМСИТ'
 const sampleGroup=demoProfile?.group||collegeGroups[0]
 const designGroup='23-СПО-Дн-03'
@@ -606,6 +661,7 @@ function checkCabinetAccess(u,p){
 }
 function state(u){
   const dean=u.role==='dean'
+  const catalog=dean?facultyCatalog():null
   const student=u.role==='student', teacher=u.role==='teacher', admin=u.role==='admin'
   const courses=admin||u.role==='dean'?all('SELECT * FROM courses'):all('SELECT * FROM courses WHERE '+(teacher?'teacher=?':'gid=?'),teacher?u.id:u.gid)
   const ids=courses.map(c=>c.id).join(',')||'0'
@@ -617,9 +673,9 @@ function state(u){
   const mine=student?' AND student='+u.id:''
   const lessons=admin?[]:all('SELECT l.*,d.homework FROM lessons l LEFT JOIN lesson_details d ON d.lid=l.id WHERE cid IN ('+ids+') ORDER BY date,time')
   const tickets=student?all("SELECT lid,status FROM tickets WHERE student=? AND lid IS NOT NULL AND status='Исполнено'",u.id):[]
-  return {theme:one('SELECT name FROM ui_theme WHERE uid=?',u.id)?.name,specialties:dean?all('SELECT name FROM specialties UNION SELECT name FROM programs ORDER BY name').map(x=>x.name):undefined,
+  return {theme:one('SELECT name FROM ui_theme WHERE uid=?',u.id)?.name,faculties:catalog?.faculties,unassigned:catalog?.unassigned,
     office:dean?{posts:[],archivedCourses:[]}:deanOffice.state(u),me:{id:u.id,name:u.name,login:u.login,role:u.role,gid:u.gid,seen:u.seen},today:day(),demo,users,courses,
-    groups:all('SELECT * FROM groups').filter(g=>admin||u.role==='dean'||courses.some(c=>c.gid===g.id)||g.id===u.gid),
+    groups:catalog?.groups||all('SELECT * FROM groups').filter(g=>admin||courses.some(c=>c.gid===g.id)||g.id===u.gid),
     lessons,peers:contactsFor(u),tickets,bellTimes,
     faculty:teacher?JSON.parse(one('SELECT body FROM faculty_profile WHERE uid=?',u.id)?.body||'null'):null,
     hours:teacher?all('SELECT * FROM faculty_hours WHERE cid IN ('+ids+')'):[],
@@ -771,9 +827,12 @@ function change(u,p){
       allow('dean')
       const code=field('code',8),name=field('name',140)
       valid(/^\d{2}\.\d{2}\.\d{2}$/.test(code),'Укажите код в формате 09.02.07')
-      const full=code+' · '+name
+      const full=code+' · '+name,faculty=id('faculty')
+      valid(collegeFaculties.some(f=>f.id===faculty),'Выберите факультет')
+      valid(!facultyFor(full),'Такой код уже зарегистрирован')
       valid(!one('SELECT 1 FROM specialties WHERE name LIKE ? UNION SELECT 1 FROM programs WHERE name LIKE ?',code+' %',code+' %'),'Такой код уже зарегистрирован')
       run('INSERT INTO specialties VALUES(?)',full)
+      run('INSERT INTO faculty_specialties VALUES(?,?)',full,faculty)
       audit('Добавлена специальность',full)
       break
     }
@@ -784,7 +843,9 @@ function change(u,p){
       valid(['Очная','Заочная','Очно-заочная'].includes(p.mode))
       valid(!one('SELECT 1 FROM results r JOIN courses c ON c.id=r.cid WHERE c.gid=? AND term>?',gid,semesters),'В зачётках уже есть результаты следующих семестров')
       const program=field('name',160)
-      valid(one('SELECT 1 FROM specialties WHERE name=? UNION SELECT 1 FROM programs WHERE name=?',program,program),'Выберите специальность')
+      const faculty=id('faculty')
+      valid(collegeFaculties.find(f=>f.id===faculty)?.programs.includes(program)||
+        one('SELECT 1 FROM faculty_specialties WHERE name=? AND faculty=?',program,faculty),'Выберите программу факультета')
       run('INSERT OR IGNORE INTO specialties SELECT name FROM programs WHERE gid=?',gid)
       run('INSERT OR REPLACE INTO programs VALUES(?,?,?,?,?)',gid,program,admission,semesters,p.mode)
       audit('Программа группы','№ '+gid+' · '+field('name'))
@@ -826,11 +887,15 @@ function change(u,p){
       audit('Смена пароля',u.login)
       break
     }
-    case 'group':
+    case 'group':{
       allow('admin','dean')
-      run('INSERT INTO groups(name) VALUES(?)',field('name',40))
-      audit('Создана группа',field('name'))
+      const name=field('name',40)
+      valid(!all('SELECT name FROM groups').some(g=>g.name.toLowerCase()===name.toLowerCase()),'Такая группа уже есть')
+      const gid=run('INSERT INTO groups(name) VALUES(?)',name).lastInsertRowid
+      if(u.role==='dean')change(u,{...p,action:'program',name:p.program,gid})
+      audit('Создана группа',name)
       break
+    }
     case 'user':{
       check(u.role==='admin'||u.role==='dean'&&['student','teacher'].includes(p.role))
       const login=field('login',40).toLowerCase(),role=field('role'),pass=field('pass')

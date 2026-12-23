@@ -176,6 +176,29 @@ dialog::backdrop{background:white}
 .office .o-report,.office .o-report th{background:white;color:black}
 @page{size:A4 landscape;margin:12mm}
 }
+.fc-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0 24px}
+.fc-1{--fc:#1465d2}.fc-2{--fc:#087b74}.fc-3{--fc:#7943c4}.fc-4{--fc:#bf4b69}
+.d-office .fc-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;overflow:hidden;padding:26px;gap:12px;min-width:0;border:1px solid var(--line);border-radius:22px;background:linear-gradient(125deg,color-mix(in srgb,var(--fc) 9%,transparent),transparent 80%),var(--panel,#fff);color:var(--ink);box-shadow:0 6px 20px #17396608;transition:transform .2s,border-color .2s}
+.fc-card:after{content:'';position:absolute;top:-75px;right:-64px;width:152px;height:152px;border-radius:50%;border:24px solid var(--fc);box-shadow:0 0 0 12px transparent,0 0 0 26px var(--fc);opacity:.07}
+.d-office .fc-card:hover{transform:translateY(-3px);border-color:var(--fc)}
+.fc-sign{display:grid;place-items:center;background:var(--fc);color:white;width:48px;height:48px;border-radius:15px}
+.fc-sign svg{width:24px;height:24px}
+.fc-card strong{font-size:clamp(18px,1.6vw,23px);line-height:1.28;max-width:95%;overflow-wrap:anywhere;white-space:normal}
+.fc-card small{white-space:normal;font-size:14px;font-weight:500;margin-bottom:12px}
+.fc-foot{display:flex;width:100%;margin-top:auto;align-items:center;font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+.fc-foot svg{margin-left:auto;color:var(--blue)}
+.fc-banner,.fc-line,.fc-crumb{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fc-crumb .link{white-space:normal;text-align:left}
+.fc-banner{padding:18px 20px;border-radius:16px;margin-bottom:20px;background:var(--pale)}
+.fc-banner>svg{color:var(--blue);width:32px;height:32px}
+.fc-banner .o-flex{margin-left:auto}
+.fc-line{justify-content:space-between;border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.fc-line>div{flex:1 1 190px}
+.fc-line small{display:block}
+.d-office .title h1{overflow-wrap:anywhere;max-width:100%}
+.d-office .d-bar select{max-width:100%;min-width:0;text-overflow:ellipsis}
+@media(max-width:820px){.fc-cards{grid-template-columns:1fr}.d-office .fc-card{padding:20px}.fc-banner .o-flex{margin-left:0}}
+
 .d-office .content{min-width:0}
 .d-office .d-welcome{position:relative;isolation:isolate;overflow:hidden;padding:32px;border-radius:22px;margin-bottom:20px;background:linear-gradient(112deg,#102d61,#0a62b2 75%,#11999e);color:white}
 .d-welcome:after{content:"";position:absolute;inset:0 0 0 53%;z-index:-1;background:url(campus.svg) center 36%/cover no-repeat;opacity:.76;mask-image:linear-gradient(90deg,transparent,black 45%)}

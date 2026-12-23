@@ -408,6 +408,10 @@ async function submit(p){
     if(['lesson','reschedule'].includes(p.action)){selectedDate=p.date;cid='';clearScheduleFilters()}
     if(p.action==='facultyMaterial'){cid=String(p.cid);page='tasks';fv.tab='course'}
     if(p.action==='user')filter=''
+    if(me?.role==='dean'&&page==='catalog'&&['group','program','specialty'].includes(p.action)){
+      const team=p.action==='group'?data.groups.find(g=>g.name===p.name.trim())?.id:Number(p.gid)
+      du={faculty:Number(p.faculty),team}
+    }
     render()
     if(!['login','logout','seen'].includes(p.action))toast('Сохранено')
   }finally{busy=false}
